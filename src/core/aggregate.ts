@@ -6,20 +6,16 @@ import type {
   YearRange,
   YearStats,
 } from '../shared/schema.ts';
+import { normalizeLanguage } from './normalize/languages.ts';
+import { normalizeModel } from './normalize/models.ts';
+import { normalizePlace } from './normalize/places.ts';
+import { normalizeTool } from './normalize/tools.ts';
 import { collectSessions } from './sessions.ts';
 import { weekdayIndex, yearCalendar } from './time.ts';
 
 type ActivityStats = Omit<
   YearStats,
-  | 'toolCategories'
-  | 'languages'
-  | 'useCases'
-  | 'valueUsd'
-  | 'months'
-  | 'persona'
-  | 'devAge'
-  | 'twin'
-  | 'cards'
+  'useCases' | 'valueUsd' | 'months' | 'persona' | 'devAge' | 'twin' | 'cards'
 >;
 
 interface TimedEvent {
@@ -89,6 +85,8 @@ function summarize(
     weekdayHistogram: Array<number>(7).fill(0),
     models: [],
     tools: [],
+    toolCategories: [],
+    languages: [],
     skills: [],
     projects: [],
     places: [],
@@ -96,6 +94,8 @@ function summarize(
   };
   const models: Rankings = new Map();
   const tools: Rankings = new Map();
+  const toolCategories: Rankings = new Map();
+  const languages: Rankings = new Map();
   const skills: Rankings = new Map();
   const projects: Rankings = new Map();
   const places: Rankings = new Map();
@@ -114,11 +114,19 @@ function summarize(
       if (skill) countRank(skills, skill);
     }
     if (event.kind === 'assistant_message' && event.model) {
-      countRank(models, event.model);
+      const { key, label } = normalizeModel(event.model);
+      countRank(models, key, label);
     }
-    if (event.kind === 'tool_call' && event.toolName) {
-      countRank(tools, event.toolName);
-      if (event.toolName === 'Skill') countRank(skills, event.toolName);
+    if (event.kind === 'tool_call') {
+      if (event.toolName) {
+        countRank(tools, event.toolName);
+        countRank(toolCategories, normalizeTool(event.toolName));
+        if (event.toolName === 'Skill') countRank(skills, event.toolName);
+      }
+      for (const path of new Set(event.filePaths)) {
+        const language = normalizeLanguage(path);
+        if (language) countRank(languages, language.key, language.label);
+      }
     }
     if (event.kind === 'usage' && event.usage) {
       for (const key of Object.keys(stats.tokens) as (keyof TokenUsage)[]) {
@@ -134,7 +142,10 @@ function summarize(
     durationMs += session.durationMs;
     if (session.projectKey)
       countRank(projects, session.projectKey, session.projectName);
-    if (session.entrypoint) countRank(places, session.entrypoint);
+    if (session.entrypoint) {
+      const { key, label } = normalizePlace(session.entrypoint);
+      countRank(places, key, label);
+    }
   }
   stats.hours = durationMs / 3_600_000;
 
@@ -161,6 +172,8 @@ function summarize(
   stats.activeDays = daily.size;
   stats.models = ranked(models);
   stats.tools = ranked(tools);
+  stats.toolCategories = ranked(toolCategories);
+  stats.languages = ranked(languages);
   stats.skills = ranked(skills);
   stats.projects = ranked(projects);
   stats.places = ranked(places);

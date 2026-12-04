@@ -2,6 +2,9 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { claudeAdapter } from '../src/adapters/claude/index.ts';
 import { aggregateYear } from '../src/core/aggregate.ts';
+import { normalizeModel } from '../src/core/normalize/models.ts';
+import { normalizePlace } from '../src/core/normalize/places.ts';
+import { normalizeTool } from '../src/core/normalize/tools.ts';
 import type { NormalizedEvent } from '../src/shared/schema.ts';
 
 const range = { year: 2026, timeZone: 'Asia/Jakarta' };
@@ -39,7 +42,14 @@ it('aggregates the synthetic Claude transcript and daily fallback', async () => 
       reasoning: 0,
     },
     tools: [{ key: 'Read', label: 'Read', count: 1 }],
-    places: [{ key: 'cli', label: 'cli', count: 5 }],
+    toolCategories: [{ key: 'read', label: 'read', count: 1 }],
+    languages: [{ key: 'typescript', label: 'TypeScript', count: 1 }],
+    places: [{ key: 'terminal', label: 'Terminal', count: 5 }],
+    models: [
+      { key: 'claude-haiku', label: 'Haiku', count: 2 },
+      { key: 'claude-sonnet', label: 'Sonnet', count: 2 },
+      { key: 'claude-opus', label: 'Opus', count: 1 },
+    ],
   });
   expect(combined.hours).toBeCloseTo(5 / 60);
   expect(combined.calendar).toHaveLength(365);
@@ -104,4 +114,108 @@ it('filters by the local leap year, deduplicates events and splits gaps over 30 
   expect(perAgent.claude?.sessions).toBe(3);
   expect(perAgent.codex?.calendar[59]).toBe(3);
   expect(perAgent.gemini).toBeUndefined();
+});
+
+it('merges model aliases and counts each file once per tool call in both rankings', () => {
+  const base = {
+    agent: 'claude',
+    sessionId: 'demo',
+    ts: '2026-02-01T00:00:00Z',
+  } as const;
+  const events: NormalizedEvent[] = [
+    {
+      ...base,
+      kind: 'assistant_message',
+      model: 'claude-3-5-sonnet-20241022',
+      entrypoint: 'claude-vscode',
+    },
+    { ...base, kind: 'assistant_message', model: 'claude-sonnet-3-5-latest' },
+    { ...base, kind: 'assistant_message', model: 'Unlisted-Model' },
+    {
+      ...base,
+      kind: 'tool_call',
+      toolName: 'apply_patch',
+      filePaths: [
+        'src/a.ts',
+        'src/a.ts',
+        'src/b.TSX',
+        'C:\\sample\\test.py',
+        'odd.unknown',
+      ],
+    },
+    {
+      ...base,
+      kind: 'tool_call',
+      toolName: 'mcp__synthetic__read',
+      filePaths: ['src/a.ts'],
+    },
+    { ...base, kind: 'tool_call', toolName: 'unlisted_tool' },
+  ];
+  const { combined, perAgent } = aggregateYear(events, range);
+  expect(perAgent.claude).toEqual(combined);
+  expect(combined.models).toEqual([
+    { key: 'claude-sonnet-3-5', label: 'Sonnet 3.5', count: 2 },
+    { key: 'Unlisted-Model', label: 'Unlisted-Model', count: 1 },
+  ]);
+  expect(combined.languages).toEqual([
+    { key: 'typescript', label: 'TypeScript', count: 3 },
+    { key: 'python', label: 'Python', count: 1 },
+  ]);
+  expect(combined.toolCategories).toEqual([
+    { key: 'edit', label: 'edit', count: 1 },
+    { key: 'mcp', label: 'mcp', count: 1 },
+    { key: 'other', label: 'other', count: 1 },
+  ]);
+  expect(combined.places).toEqual([
+    { key: 'vscode', label: 'VS Code', count: 1 },
+  ]);
+});
+
+it('maps documented entrypoints, tool aliases and versioned model families', () => {
+  expect(
+    [
+      'codex_cli_rs',
+      'Codex Desktop',
+      'claude-vscode',
+      'IntelliJ IDEA',
+      'sdk-ts',
+      'browser',
+      'unknown',
+    ].map((entrypoint) => normalizePlace(entrypoint).key),
+  ).toEqual([
+    'terminal',
+    'desktop',
+    'vscode',
+    'jetbrains',
+    'sdk',
+    'web',
+    'other',
+  ]);
+  expect(
+    [
+      'Bash',
+      'apply_patch',
+      'read_file',
+      'Grep',
+      'web_search_call',
+      'Task',
+      'mcp__demo__get',
+      'constructor',
+    ].map(normalizeTool),
+  ).toEqual(['shell', 'edit', 'read', 'search', 'web', 'task', 'mcp', 'other']);
+  expect(normalizeModel('claude-opus-4-8')).toEqual({
+    key: 'claude-opus-4-8',
+    label: 'Opus 4.8',
+    family: 'opus',
+  });
+  expect(normalizeModel('gpt-5.2-codex')).toEqual({
+    key: 'gpt-5.2-codex',
+    label: 'GPT-5.2 Codex',
+    family: 'codex',
+  });
+  expect(normalizeModel('gemini-2.5-flash-preview-2026-01-31')).toEqual({
+    key: 'gemini-2.5-flash-preview',
+    label: 'Gemini 2.5 Flash Preview',
+    family: 'gemini',
+  });
 });
