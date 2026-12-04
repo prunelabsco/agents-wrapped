@@ -12,6 +12,7 @@ export interface ShaderFrame {
   fromMode?: ShaderMode;
   time?: number;
   energy?: number;
+  impact?: number;
   reducedMotion?: boolean;
 }
 
@@ -179,6 +180,7 @@ function initialize(
     'uGlyphSize',
     'uGlyphCount',
     'uFade',
+    'uImpact',
     'uPalette[0]',
     'uField',
     'uAtlas',
@@ -238,6 +240,10 @@ function initialize(
     gl.viewport(0, 0, width, height);
     gl.uniform2f(glyphUniform('uResolution'), width, height);
     gl.uniform1f(glyphUniform('uFade'), fade);
+    gl.uniform1f(
+      glyphUniform('uImpact'),
+      frame.reducedMotion ? 0 : (frame.impact ?? 0),
+    );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   };

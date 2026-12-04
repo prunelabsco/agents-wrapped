@@ -24,3 +24,30 @@ test('generates local music and respects the viewer sound control', async ({
   }, '/src/audio/music.ts');
   expect(samples).toBe(true);
 });
+
+test('hands bass energy to the shader and removes the impact in reduced motion', async ({
+  page,
+}) => {
+  await page.goto('/?demo&mute');
+  const fields = await page.evaluate(async (url) => {
+    const { createEnergyReader, timedReaction } = await import(url);
+    const fakeAnalyser = {
+      frequencyBinCount: 8,
+      getByteFrequencyData(bins: Uint8Array) {
+        bins.fill(200);
+      },
+    };
+    const energy = createEnergyReader(fakeAnalyser)();
+    const slide = { id: 'demo', energy: 4, cue: 'impact' };
+    return {
+      start: timedReaction(slide, 0, false, energy),
+      reduced: timedReaction(slide, 0, true, energy),
+      finished: timedReaction(slide, 400, false),
+    };
+  }, '/src/audio/analyser.ts');
+  expect(fields.start.energy).toBeGreaterThan(0.8);
+  expect(fields.start.impact).toBe(1);
+  expect(fields.reduced.impact).toBe(0);
+  expect(fields.reduced.energy).toBeCloseTo(fields.start.energy / 4);
+  expect(fields.finished.impact).toBe(0);
+});

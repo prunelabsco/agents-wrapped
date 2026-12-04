@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { createEnergyReader, timedReaction } from '../audio/analyser';
 import { createLiveMusic } from '../audio/music';
 import styles from '../app/App.module.css';
 import { downloadSummaryPng, downloadTradingCardPng } from '../export/png';
@@ -57,6 +58,7 @@ export function Stage({
   const pointer = useRef<{ x: number; y: number }>(null);
   const isCard = slide.id === 'trading-cards';
   const music = useRef<ReturnType<typeof createLiveMusic>>(null);
+  const energy = useRef<() => number>(null);
   const [sound, setSound] = useState(false);
   const [soundError, setSoundError] = useState(false);
   useEffect(() => () => music.current?.stop(), []);
@@ -65,6 +67,7 @@ export function Stage({
     if (sound) {
       music.current?.stop();
       music.current = null;
+      energy.current = null;
       setSound(false);
       return;
     }
@@ -72,11 +75,13 @@ export function Stage({
     try {
       const playback = createLiveMusic();
       music.current = playback;
+      energy.current = createEnergyReader(playback.analyser);
       await playback.start();
       setSound(true);
     } catch {
       music.current?.stop();
       music.current = null;
+      energy.current = null;
       setSoundError(true);
     }
   }
@@ -240,6 +245,12 @@ export function Stage({
           fromMode,
           time: storyTime,
           reducedMotion: reduce,
+          ...timedReaction(
+            active,
+            elapsed,
+            reduce,
+            paused ? undefined : energy.current?.(),
+          ),
           palette,
         },
       );
