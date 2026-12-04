@@ -185,7 +185,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/21']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/22']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -197,7 +197,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/21']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/22']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -223,6 +223,8 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   );
   await demoStage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(/^January\./);
+  await demoStage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(/^Trading Cards/);
   await demoStage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(/^Summary\. 2026/);
   await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
@@ -1491,6 +1493,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
   );
   const combined: WrappedData['combined'] = {
     ...demo.combined,
+    cards: [],
     firstPrompt: undefined,
     activeDays: 32,
     hourHistogram: Array<number>(24).fill(0),
@@ -1832,4 +1835,35 @@ test('reveals the same fictional Agent Twin in both languages', async ({
   await expect(canvas).toHaveAccessibleName(
     /Arsitek Subuh.*Arketipe developer fiktif/,
   );
+});
+
+test('selects and downloads a model trading card in both languages', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?demo&lang=en');
+  const stage = page.getByRole('group', { name: en.title, exact: true });
+  const cards = page.getByRole('group', { name: en.cardsTitle });
+  await expect(page.getByRole('img')).toHaveAccessibleName(/^Agents Wrapped/);
+  for (let index = 0; index < 27 && !(await cards.count()); index++)
+    await stage.press('ArrowRight');
+  const model = cards.getByRole('button', { name: /Sonnet/ });
+  await model.press('Enter');
+  await expect(model).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('img')).toHaveAccessibleName(
+    /Sonnet.*Tokens.*1,640/,
+  );
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: id.cardsDownload }).tap(),
+  ]);
+  expect(download.suggestedFilename()).toBe(
+    'agents-wrapped-2026-claude-card-claude-2.png',
+  );
+  const file = await download.path();
+  if (!file) throw new Error('Missing download');
+  const png = await readFile(file);
+  expect(png.readUInt32BE(16)).toBe(1080);
+  expect(png.readUInt32BE(20)).toBe(1920);
 });

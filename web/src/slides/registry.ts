@@ -29,6 +29,7 @@ import { topPercentSlide } from './core/TopPercent';
 import { personaTeaseSlide } from './core/PersonaTease';
 import { personaSlide } from './core/Persona';
 import { agentTwinSlide } from './new/AgentTwin';
+import { tradingCardsSlide } from './new/TradingCards';
 import { timeMachineSlide } from './new/TimeMachine';
 import { summarySlide } from './core/Summary';
 import { codingPlaceSlide } from './new/CodingPlace';
@@ -44,6 +45,7 @@ export interface ViewData {
 export interface SlideProps {
   data: ViewData;
   locale: Language;
+  pointer?: { x: number; y: number };
   selectedChoice?: number | null;
   t: (key: keyof Messages) => string;
 }
@@ -98,6 +100,7 @@ export const slideRegistry = [
   devAgeSlide,
   timeMachineSlide,
   agentTwinSlide,
+  tradingCardsSlide,
   summarySlide,
 ] as const;
 

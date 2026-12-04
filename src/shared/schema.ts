@@ -124,7 +124,9 @@ const tradingCardSchema = z.object({
   agent: agentIdSchema,
   model: z.string().optional(),
   rarity: z.enum(['Common', 'Rare', 'Epic', 'Legendary']),
-  stats: z.array(rankedSchema).length(3),
+  sessions: countSchema,
+  tokens: countSchema,
+  tool: z.string().optional(),
 });
 const multiAgentStatsSchema = z.strictObject({});
 const chatStatsSchema = z.strictObject({
@@ -164,6 +166,7 @@ const yearStatsSchema = z.object({
   twin: agentTwinSchema.optional(),
   cards: z.array(tradingCardSchema).max(6),
 });
+export type TradingCard = z.infer<typeof tradingCardSchema>;
 export type MonthStory = z.infer<typeof monthStorySchema>;
 export type YearStats = z.infer<typeof yearStatsSchema>;
 

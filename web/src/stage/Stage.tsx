@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import styles from '../app/App.module.css';
-import { downloadSummaryPng } from '../export/png';
+import { downloadSummaryPng, downloadTradingCardPng } from '../export/png';
 import { hasProjects } from '../slides/core/Projects';
 import { summarySlide } from '../slides/core/Summary';
 import type { Messages } from '../i18n/en';
@@ -53,6 +53,8 @@ export function Stage({
   } = slideProps;
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const pointer = useRef<{ x: number; y: number }>(null);
+  const isCard = slide.id === 'trading-cards';
   const [downloadState, setDownloadState] = useState<
     'idle' | 'pending' | 'error'
   >('idle');
@@ -60,7 +62,10 @@ export function Stage({
   async function download() {
     setDownloadState('pending');
     try {
-      await downloadSummaryPng(slideProps, palette);
+      await (isCard ? downloadTradingCardPng : downloadSummaryPng)(
+        slideProps,
+        palette,
+      );
       setDownloadState('idle');
     } catch {
       setDownloadState('error');
@@ -91,8 +96,34 @@ export function Stage({
   const togglePause = useEffectEvent(controls.togglePause);
 
   useEffect(() => {
-    if (stage.current)
-      return bindGestures(stage.current, { move, hold, togglePause });
+    const target = stage.current;
+    if (!target) return;
+    const unbind = bindGestures(target, { move, hold, togglePause });
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    target.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType !== 'mouse') return;
+        const rect = target.getBoundingClientRect();
+        pointer.current = {
+          x: ((event.clientX - rect.left) / rect.width) * stageWidth,
+          y: ((event.clientY - rect.top) / rect.height) * stageHeight,
+        };
+      },
+      options,
+    );
+    target.addEventListener(
+      'pointerleave',
+      () => {
+        pointer.current = null;
+      },
+      options,
+    );
+    return () => {
+      listeners.abort();
+      unbind?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -158,7 +189,9 @@ export function Stage({
               active.draw(
                 { context, palette, reducedMotion: reduce },
                 time,
-                slideProps,
+                active.id === 'trading-cards' && pointer.current
+                  ? { ...slideProps, pointer: pointer.current }
+                  : slideProps,
               ),
             palette: activePalette,
             status,
@@ -247,8 +280,8 @@ export function Stage({
           </button>
         ) : null}
       </div>
-      {slide.id === summarySlide.id ? (
-        <div className={styles.summaryDownload}>
+      {isCard || slide.id === summarySlide.id ? (
+        <div className={isCard ? styles.cardDownload : styles.summaryDownload}>
           <button
             type="button"
             className={styles.viewerButton}
@@ -257,7 +290,9 @@ export function Stage({
           >
             {downloadState === 'pending'
               ? messages.summaryDownloading
-              : messages.summaryDownload}
+              : isCard
+                ? messages.cardsDownload
+                : messages.summaryDownload}
           </button>
           {downloadState === 'error' ? (
             <p role="alert">{messages.summaryDownloadError}</p>

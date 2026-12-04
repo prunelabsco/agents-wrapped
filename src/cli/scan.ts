@@ -25,7 +25,6 @@ function toYearStats(
     ...activity,
     topPercent: estimateTopPercent(activity.activeDays, partial),
     months: tellMonthStories(year, activity.calendar),
-    cards: [],
   };
 }
 

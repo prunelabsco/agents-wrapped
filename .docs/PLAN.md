@@ -73,7 +73,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Dev Age (+ disclaimer, + test rentang 12 sampai 95)
 - [x] Time Machine (12 bulan, interaktif)
 - [x] Agent Twin (arketipe fiktif, Q1)
-- [ ] Trading Cards (holo ASCII, bisa dibagikan satu per satu)
+- [x] Trading Cards (holo ASCII, bisa dibagikan satu per satu)
 
 ## Fase 6: Musik, reaktif, export
 

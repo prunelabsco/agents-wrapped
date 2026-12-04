@@ -193,3 +193,24 @@
   outline: 2px solid var(--ink);
   outline-offset: -3px;
 }
+
+.cardChoices {
+  position: absolute;
+  inset-inline: 4%;
+  inset-block-start: 82%;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.cardChoices button {
+  min-inline-size: 40px;
+  padding-inline: 6px;
+}
+
+.cardDownload {
+  position: absolute;
+  inset-inline-end: 4%;
+  inset-block-start: 16%;
+}

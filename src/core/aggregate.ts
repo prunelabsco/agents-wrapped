@@ -9,6 +9,7 @@ import type {
 import { inferTwin } from './heuristics/agent-twin.ts';
 import { devAgePromptSignals, inferDevAge } from './heuristics/dev-age.ts';
 import { inferPersona } from './heuristics/persona.ts';
+import { buildAgentCards, finishCards } from './heuristics/trading-cards.ts';
 import { classifyUseCase } from './heuristics/use-cases.ts';
 import { normalizeLanguage } from './normalize/languages.ts';
 import { normalizeModel } from './normalize/models.ts';
@@ -18,7 +19,7 @@ import { estimateUsageUsd, pricingDate } from './pricing.ts';
 import { collectSessions } from './sessions.ts';
 import { weekdayIndex, yearCalendar } from './time.ts';
 
-type ActivityStats = Omit<YearStats, 'months' | 'topPercent' | 'cards'>;
+type ActivityStats = Omit<YearStats, 'months' | 'topPercent'>;
 
 interface TimedEvent {
   event: NormalizedEvent;
@@ -79,6 +80,7 @@ function summarize(
 ): ActivityStats {
   const daily = new Map<string, number>();
   const stats: ActivityStats = {
+    cards: [],
     activeDays: 0,
     calendar: Array<number>(year.days).fill(0),
     sessions: 0,
@@ -269,6 +271,7 @@ export function aggregateYear(
 
   const perAgent: Partial<Record<AgentId, ActivityStats>> = {};
   const fallback: DailyFallbackStats[] = [];
+  const cards: ReturnType<typeof buildAgentCards> = [];
   const agents = new Set([
     ...byAgent.keys(),
     ...(Object.keys(fallbackByAgent) as AgentId[]),
@@ -283,8 +286,15 @@ export function aggregateYear(
       rows.set(row.date, row);
     }
     fallback.push(...rows.values());
-    if (group.length || rows.size)
-      perAgent[agent] = summarize(group, [...rows.values()], year);
+    if (group.length || rows.size) {
+      const stats = summarize(group, [...rows.values()], year);
+      const agentCards = buildAgentCards(agent, stats, group);
+      cards.push(...agentCards);
+      stats.cards = finishCards(agentCards);
+      perAgent[agent] = stats;
+    }
   }
-  return { combined: summarize(activity, fallback, year), perAgent };
+  const combined = summarize(activity, fallback, year);
+  combined.cards = finishCards(cards);
+  return { combined, perAgent };
 }
