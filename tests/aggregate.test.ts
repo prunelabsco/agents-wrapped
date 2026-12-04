@@ -1,0 +1,107 @@
+import { fileURLToPath } from 'node:url';
+import { expect, it } from 'vitest';
+import { claudeAdapter } from '../src/adapters/claude/index.ts';
+import { aggregateYear } from '../src/core/aggregate.ts';
+import type { NormalizedEvent } from '../src/shared/schema.ts';
+
+const range = { year: 2026, timeZone: 'Asia/Jakarta' };
+
+it('aggregates the synthetic Claude transcript and daily fallback', async () => {
+  const fixture = fileURLToPath(
+    new URL('../fixtures/claude/', import.meta.url),
+  );
+  const env = {
+    home: fixture,
+    envVars: { CLAUDE_CONFIG_DIR: fixture },
+    onDiagnostic: () => {},
+  };
+  const events: NormalizedEvent[] = [];
+  for await (const event of claudeAdapter.read(env, range)) events.push(event);
+  const { combined, perAgent } = aggregateYear(events, range, {
+    claude: await claudeAdapter.readFallback(env, range),
+  });
+
+  expect(perAgent).toEqual({ claude: combined });
+  expect(combined).toMatchObject({
+    sessions: 7,
+    activeDays: 6,
+    promptWords: 16,
+    firstPrompt: {
+      text: 'Inspect the synthetic fixture.',
+      ts: '2026-01-25T12:00:00.000Z',
+    },
+    bigDay: { date: '2026-01-04', events: 12 },
+    tokens: {
+      input: 50,
+      output: 20,
+      cacheRead: 10,
+      cacheWrite: 5,
+      reasoning: 0,
+    },
+    tools: [{ key: 'Read', label: 'Read', count: 1 }],
+    places: [{ key: 'cli', label: 'cli', count: 5 }],
+  });
+  expect(combined.hours).toBeCloseTo(5 / 60);
+  expect(combined.calendar).toHaveLength(365);
+  expect(combined.calendar[3]).toBe(12);
+  expect(combined.calendar[24]).toBe(5);
+  expect(combined.hourHistogram[19]).toBe(21);
+  expect(combined.weekdayHistogram[0]).toBe(17);
+  expect(combined.projects.map(({ label, count }) => [label, count])).toEqual([
+    ['atlas', 3],
+    ['sparrow', 2],
+  ]);
+});
+
+it('filters by the local leap year, deduplicates events and splits gaps over 30 minutes', () => {
+  const base = {
+    agent: 'claude',
+    sessionId: 'shared',
+    kind: 'user_prompt',
+  } as const;
+  const start = {
+    ...base,
+    ts: '2023-12-31T17:00:00Z',
+    text: 'x'.repeat(279) + '😀',
+  };
+  const { combined, perAgent } = aggregateYear(
+    [
+      { ...start, ts: '2023-12-31T16:59:59Z' },
+      { ...base, ts: '2023-12-31T17:31:00Z', text: 'Same segment' },
+      start,
+      { ...start, ts: '2024-01-01T00:00:00+07:00' },
+      { ...base, ts: '2023-12-31T17:01:00Z', text: '/review changes' },
+      { ...start, agent: 'codex', ts: '2023-12-31T17:01:00Z' },
+      {
+        ...base,
+        ts: '2024-02-28T17:00:00Z',
+        sessionId: 'leap-day',
+        text: 'Leap day',
+      },
+      { ...start, ts: '2024-12-31T17:00:00Z' },
+      { ...base, ts: '2023-12-31T18:02:00Z', text: 'New segment' },
+    ],
+    { ...range, year: 2024 },
+    {
+      claude: [
+        { date: '2024-01-01', messageCount: 80, sessionCount: 99 },
+        { date: '2024-02-27', promptCount: 2 },
+      ],
+      codex: [{ date: '2024-02-29', messageCount: 3, sessionCount: 1 }],
+    },
+  );
+
+  expect(combined.calendar).toHaveLength(366);
+  expect(combined.calendar[0]).toBe(5);
+  expect(combined.calendar[57]).toBe(2);
+  expect(combined.calendar[59]).toBe(4);
+  expect(combined.sessions).toBe(5);
+  expect(combined.hours).toBeCloseTo(1 / 60);
+  expect(combined.firstPrompt?.text).toBe('x'.repeat(279));
+  expect(combined.skills).toEqual([
+    { key: 'review', label: 'review', count: 1 },
+  ]);
+  expect(perAgent.claude?.sessions).toBe(3);
+  expect(perAgent.codex?.calendar[59]).toBe(3);
+  expect(perAgent.gemini).toBeUndefined();
+});

@@ -1,2 +1,222 @@
-// TODO: Implement this module as described in .docs/COMPONENTS.md §3.
-export {};
+import type {
+  AgentId,
+  DailyFallbackStats,
+  NormalizedEvent,
+  TokenUsage,
+  YearRange,
+  YearStats,
+} from '../shared/schema.ts';
+import { collectSessions } from './sessions.ts';
+import { weekdayIndex, yearCalendar } from './time.ts';
+
+type ActivityStats = Omit<
+  YearStats,
+  | 'toolCategories'
+  | 'languages'
+  | 'useCases'
+  | 'valueUsd'
+  | 'months'
+  | 'persona'
+  | 'devAge'
+  | 'twin'
+  | 'cards'
+>;
+
+interface TimedEvent {
+  event: NormalizedEvent;
+  timestamp: number;
+  date: string;
+  hour: number;
+}
+
+type Rankings = Map<string, YearStats['tools'][number]>;
+
+function countRank(rankings: Rankings, key: string, label = key): void {
+  const row = rankings.get(key);
+  if (row) {
+    row.count++;
+    if (row.label === key) row.label = label;
+  } else {
+    rankings.set(key, { key, label, count: 1 });
+  }
+}
+
+function ranked(rankings: Rankings): YearStats['tools'] {
+  return [...rankings.values()].sort(
+    (left, right) =>
+      right.count - left.count || left.key.localeCompare(right.key, 'en'),
+  );
+}
+
+function eventKey(event: NormalizedEvent, timestamp: number): string {
+  const { usage } = event;
+  return JSON.stringify([
+    event.agent,
+    event.sessionId,
+    timestamp,
+    event.kind,
+    event.projectKey,
+    event.projectName,
+    event.entrypoint,
+    event.model,
+    event.toolName,
+    event.text,
+    event.filePaths,
+    usage && [
+      usage.input,
+      usage.output,
+      usage.cacheRead,
+      usage.cacheWrite,
+      usage.reasoning,
+    ],
+    event.isSubagent,
+  ]);
+}
+
+function summarize(
+  activity: readonly TimedEvent[],
+  fallback: readonly DailyFallbackStats[],
+  year: ReturnType<typeof yearCalendar>,
+): ActivityStats {
+  const daily = new Map<string, number>();
+  const stats: ActivityStats = {
+    activeDays: 0,
+    calendar: Array<number>(year.days).fill(0),
+    sessions: 0,
+    hours: 0,
+    promptWords: 0,
+    hourHistogram: Array<number>(24).fill(0),
+    weekdayHistogram: Array<number>(7).fill(0),
+    models: [],
+    tools: [],
+    skills: [],
+    projects: [],
+    places: [],
+    tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 },
+  };
+  const models: Rankings = new Map();
+  const tools: Rankings = new Map();
+  const skills: Rankings = new Map();
+  const projects: Rankings = new Map();
+  const places: Rankings = new Map();
+
+  for (const { event, timestamp, date, hour } of activity) {
+    daily.set(date, (daily.get(date) ?? 0) + 1);
+    stats.hourHistogram[hour] = (stats.hourHistogram[hour] ?? 0) + 1;
+
+    if (event.kind === 'user_prompt' && event.text?.trim()) {
+      stats.firstPrompt ??= {
+        text: event.text.slice(0, 280).replace(/[\uD800-\uDBFF]$/u, ''),
+        ts: new Date(timestamp).toISOString(),
+      };
+      stats.promptWords += event.text.trim().split(/\s+/u).length;
+      const skill = /^\/([\w:-]+)(?:\s|$)/u.exec(event.text.trimStart())?.[1];
+      if (skill) countRank(skills, skill);
+    }
+    if (event.kind === 'assistant_message' && event.model) {
+      countRank(models, event.model);
+    }
+    if (event.kind === 'tool_call' && event.toolName) {
+      countRank(tools, event.toolName);
+      if (event.toolName === 'Skill') countRank(skills, event.toolName);
+    }
+    if (event.kind === 'usage' && event.usage) {
+      for (const key of Object.keys(stats.tokens) as (keyof TokenUsage)[]) {
+        stats.tokens[key] += event.usage[key];
+      }
+    }
+  }
+
+  const sessions = collectSessions(activity);
+  stats.sessions = sessions.length;
+  let durationMs = 0;
+  for (const session of sessions) {
+    durationMs += session.durationMs;
+    if (session.projectKey)
+      countRank(projects, session.projectKey, session.projectName);
+    if (session.entrypoint) countRank(places, session.entrypoint);
+  }
+  stats.hours = durationMs / 3_600_000;
+
+  for (const row of fallback) {
+    const count = row.messageCount ?? row.promptCount ?? 0;
+    if (count > 0) daily.set(row.date, (daily.get(row.date) ?? 0) + count);
+    stats.sessions += row.sessionCount ?? 0;
+  }
+
+  for (const [date, events] of daily) {
+    stats.calendar[year.dayIndex(date)] = events;
+    const weekday = weekdayIndex(date);
+    stats.weekdayHistogram[weekday] =
+      (stats.weekdayHistogram[weekday] ?? 0) + events;
+    if (
+      !stats.bigDay ||
+      events > stats.bigDay.events ||
+      (events === stats.bigDay.events && date < stats.bigDay.date)
+    ) {
+      stats.bigDay = { date, events };
+    }
+  }
+
+  stats.activeDays = daily.size;
+  stats.models = ranked(models);
+  stats.tools = ranked(tools);
+  stats.skills = ranked(skills);
+  stats.projects = ranked(projects);
+  stats.places = ranked(places);
+  return stats;
+}
+
+export function aggregateYear(
+  events: Iterable<NormalizedEvent>,
+  range: YearRange,
+  fallbackByAgent: Partial<Record<AgentId, readonly DailyFallbackStats[]>> = {},
+): {
+  combined: ActivityStats;
+  perAgent: Partial<Record<AgentId, ActivityStats>>;
+} {
+  const year = yearCalendar(range);
+  const activity: TimedEvent[] = [];
+  const seen = new Set<string>();
+  for (const event of events) {
+    const timestamp = Date.parse(event.ts);
+    if (!Number.isFinite(timestamp)) continue;
+    const { date, hour } = year.dateAt(timestamp);
+    const index = year.dayIndex(date);
+    if (!(index >= 0 && index < year.days)) continue;
+
+    const key = eventKey(event, timestamp);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    activity.push({ event, timestamp, date, hour });
+  }
+  activity.sort((left, right) => left.timestamp - right.timestamp);
+
+  const byAgent = new Map<AgentId, TimedEvent[]>();
+  for (const item of activity) {
+    const group = byAgent.get(item.event.agent) ?? [];
+    group.push(item);
+    byAgent.set(item.event.agent, group);
+  }
+
+  const perAgent: Partial<Record<AgentId, ActivityStats>> = {};
+  const fallback: DailyFallbackStats[] = [];
+  const agents = new Set([
+    ...byAgent.keys(),
+    ...(Object.keys(fallbackByAgent) as AgentId[]),
+  ]);
+  for (const agent of agents) {
+    const group = byAgent.get(agent) ?? [];
+    const covered = new Set(group.map(({ date }) => date));
+    const rows = new Map<string, DailyFallbackStats>();
+    for (const row of fallbackByAgent[agent] ?? []) {
+      const index = year.dayIndex(row.date);
+      if (!(index >= 0 && index < year.days) || covered.has(row.date)) continue;
+      rows.set(row.date, row);
+    }
+    fallback.push(...rows.values());
+    if (group.length || rows.size)
+      perAgent[agent] = summarize(group, [...rows.values()], year);
+  }
+  return { combined: summarize(activity, fallback, year), perAgent };
+}

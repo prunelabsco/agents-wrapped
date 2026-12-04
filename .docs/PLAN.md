@@ -37,7 +37,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 ## Fase 2: Aggregator + CLI + server
 
-- [ ] `core/aggregate` untuk semua field `YearStats` non heuristik
+- [x] `core/aggregate` untuk semua field `YearStats` non heuristik
 - [ ] Normalisasi tools, places, models, languages
 - [ ] `pricing.ts` dengan tanggal harga
 - [ ] CLI flag lengkap, `--json`, `--demo`
