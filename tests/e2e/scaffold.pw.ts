@@ -73,28 +73,28 @@ test('filters conditional slides in registry order', async ({ page }) => {
   const ids = await page.evaluate(
     async ({ registryUrl, recaps }) => {
       const { slideRegistry, selectSlides } = await import(registryUrl);
-      const [scaffold] = slideRegistry;
+      const [cover] = slideRegistry;
       const definitions = [
-        scaffold,
+        cover,
         {
-          ...scaffold,
+          ...cover,
           id: 'activity',
           when: ({ stats }: { stats: WrappedData['combined'] | null }) =>
             (stats?.sessions ?? 0) > 0,
         },
         {
-          ...scaffold,
+          ...cover,
           id: 'chat',
           when: ({ recap }: { recap: WrappedData | null }) =>
             (recap?.claudeChat?.conversations ?? 0) > 0,
         },
         {
-          ...scaffold,
+          ...cover,
           id: 'lineup',
           when: ({ recap }: { recap: WrappedData | null }) =>
             (recap?.agents.length ?? 0) > 1,
         },
-        { ...scaffold, id: 'summary' },
+        { ...cover, id: 'summary' },
       ];
       return recaps.map((recap) =>
         selectSlides(definitions, {
@@ -118,18 +118,19 @@ test('filters conditional slides in registry order', async ({ page }) => {
   );
 
   expect(ids).toEqual([
-    ['scaffold', 'summary'],
-    ['scaffold', 'activity', 'summary'],
-    ['scaffold', 'activity', 'chat', 'summary'],
-    ['scaffold', 'activity', 'lineup', 'summary'],
-    ['scaffold', 'activity', 'chat', 'lineup', 'summary'],
+    ['cover', 'summary'],
+    ['cover', 'activity', 'summary'],
+    ['cover', 'activity', 'chat', 'summary'],
+    ['cover', 'activity', 'lineup', 'summary'],
+    ['cover', 'activity', 'chat', 'lineup', 'summary'],
   ]);
 });
 
-test('opens both scaffold languages without browser errors', async ({
+test('opens Cover and Intro in both languages without browser errors', async ({
   page,
   baseURL,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const errors: string[] = [];
   const externalRequests: string[] = [];
   page.on('request', (request) => {
@@ -145,6 +146,18 @@ test('opens both scaffold languages without browser errors', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'id');
   await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#c15f3c');
   const canvas = page.getByRole('img').and(page.locator('canvas'));
+  const captureCanvasLabels = () =>
+    canvas.evaluateHandle((element: HTMLCanvasElement) => {
+      const context = element.getContext('2d');
+      if (!context) throw new Error('Could not inspect canvas labels');
+      const labels = new Set<string>();
+      const fillText = context.fillText.bind(context);
+      context.fillText = (text, x, y, width) => {
+        if (context.globalAlpha > 0) labels.add(text);
+        fillText(text, x, y, width);
+      };
+      return labels;
+    });
   await expect(canvas).toBeVisible();
   await expect
     .poll(() =>
@@ -157,17 +170,34 @@ test('opens both scaffold languages without browser errors', async ({
       }),
     )
     .toBe(true);
-  await expect(canvas).toHaveAccessibleName(
-    `${id.scaffoldStatus}. ${id.completePrompt}`,
-  );
+  await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const demoLabels = await captureCanvasLabels();
+  await expect
+    .poll(() => demoLabels.evaluate((labels) => [...labels]))
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/2']));
+  const previous = page.getByRole('button', { name: id.previousSlide });
+  const next = page.getByRole('button', { name: id.nextSlide });
+  await expect(previous).toBeDisabled();
+  await demoLabels.evaluate((labels) => labels.clear());
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName(
+    id.introTitle.replaceAll('\n', ' '),
+  );
+  await expect(next).toBeDisabled();
+  await expect
+    .poll(() => demoLabels.evaluate((labels) => [...labels]))
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/2']));
+  await previous.tap();
+  await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
+  await demoLabels.dispose();
 
   await page.goto('/?demo&lang=en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(canvas).toHaveAccessibleName(
-    `${en.scaffoldStatus}. ${en.completePrompt}`,
-  );
+  await expect(canvas).toHaveAccessibleName(`${en.title}. 2026. ${en.claude}`);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.getByRole('group', { name: en.title }).press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(en.introTitle);
 
   const recap = await loadDemoRecap();
   let recapRequests = 0;
@@ -181,26 +211,14 @@ test('opens both scaffold languages without browser errors', async ({
       },
     });
   });
-  await page.goto('/?t=synthetic&hideProjects=1&lang=en#story');
+  await page.goto('/?t=synthetic&demo=1&hideProjects=1&lang=en#story');
   await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#55575f');
   await expect(page.getByRole('main')).toHaveCSS(
     'background-image',
     /radial-gradient/u,
   );
 
-  const drawnLabels = await canvas.evaluateHandle(
-    (element: HTMLCanvasElement) => {
-      const context = element.getContext('2d');
-      if (!context) throw new Error('Could not inspect canvas labels');
-      const labels = new Set<string>();
-      const fillText = context.fillText.bind(context);
-      context.fillText = (text, x, y, width) => {
-        labels.add(text);
-        fillText(text, x, y, width);
-      };
-      return labels;
-    },
-  );
+  const drawnLabels = await captureCanvasLabels();
   const englishToggle = page.getByRole('button', { name: en.switchLanguage });
   const indonesianToggle = page.getByRole('button', {
     name: id.switchLanguage,
@@ -209,15 +227,17 @@ test('opens both scaffold languages without browser errors', async ({
   await page.keyboard.press('Space');
   await expect(page.locator('html')).toHaveAttribute('lang', 'id');
   await expect(indonesianToggle).toBeFocused();
-  await expect(page).toHaveURL('/?t=synthetic&hideProjects=1&lang=id#story');
+  await expect(page).toHaveURL(
+    '/?t=synthetic&demo=1&hideProjects=1&lang=id#story',
+  );
   await expect(canvas).toHaveAccessibleName(
-    `${id.scaffoldStatus}. ${id.completePrompt}`,
+    `${id.title}. 2026. ${id.codex} dan ${id.claude}`,
   );
   await expect
     .poll(() =>
       drawnLabels.evaluate(
         (labels, text) => labels.has(text),
-        id.completePrompt,
+        id.continuePrompt,
       ),
     )
     .toBe(true);
@@ -225,12 +245,14 @@ test('opens both scaffold languages without browser errors', async ({
   await drawnLabels.evaluate((labels) => labels.clear());
   await indonesianToggle.tap();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page).toHaveURL('/?t=synthetic&hideProjects=1&lang=en#story');
+  await expect(page).toHaveURL(
+    '/?t=synthetic&demo=1&hideProjects=1&lang=en#story',
+  );
   await expect
     .poll(() =>
       drawnLabels.evaluate(
         (labels, text) => labels.has(text),
-        en.completePrompt,
+        en.continuePrompt,
       ),
     )
     .toBe(true);
@@ -447,7 +469,7 @@ test('draws localized status, progress, and a time-driven prompt on the export c
           const format = new Intl.NumberFormat(locale);
           context.font = `${stageFont}, ui-monospace, monospace`;
           const cursorX = Math.floor(
-            128 + context.measureText(messages.scaffoldPrompt).width,
+            128 + context.measureText(messages.continuePrompt).width,
           );
           const segmentX = Math.ceil(
             702 + (280 - context.measureText('1/2').width) / 2,
@@ -468,10 +490,10 @@ test('draws localized status, progress, and a time-driven prompt on the export c
                 drawStoryFrame(scene, timestamp, {
                   draw: () => {},
                   palette: activePalette,
-                  status: messages.scaffoldStatus,
+                  status: messages.coverStatus,
                   prompt:
                     position === 1
-                      ? messages.scaffoldPrompt
+                      ? messages.continuePrompt
                       : messages.completePrompt,
                   position,
                   total: 2,
@@ -512,7 +534,7 @@ test('draws localized status, progress, and a time-driven prompt on the export c
   for (const [index, messages] of [en, id].entries()) {
     expect(results[index]).toMatchObject({
       first: {
-        labels: [messages.scaffoldStatus, '1/2', '>', messages.scaffoldPrompt],
+        labels: [messages.coverStatus, '1/2', '>', messages.continuePrompt],
         nextSegment: false,
         cursor: true,
       },
@@ -520,7 +542,7 @@ test('draws localized status, progress, and a time-driven prompt on the export c
       again: true,
       reduced: true,
       last: {
-        labels: [messages.scaffoldStatus, '2/2', '>', messages.completePrompt],
+        labels: [messages.coverStatus, '2/2', '>', messages.completePrompt],
         nextSegment: true,
       },
     });

@@ -17,10 +17,13 @@ export const DataContext = createContext<ViewerData>({
 export async function loadViewerData(url: URL): Promise<ViewerData> {
   const hideProjects = url.searchParams.get('hideProjects') === '1';
   const token = url.searchParams.get('t');
-  if (!token) return { recap: null, hideProjects };
+  const devDemo = import.meta.env.DEV && url.searchParams.has('demo');
+  if (!token && !devDemo) return { recap: null, hideProjects };
 
-  const query = new URLSearchParams({ t: token });
-  const response = await fetch(`/api/data?${query}`);
+  const recapUrl = token
+    ? `/api/data?${new URLSearchParams({ t: token })}`
+    : '/api/demo';
+  const response = await fetch(recapUrl);
   if (!response.ok) throw new Error('Could not load recap.');
   return {
     recap: wrappedDataSchema.parse(await response.json()),

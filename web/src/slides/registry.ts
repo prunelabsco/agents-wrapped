@@ -6,6 +6,8 @@ import type { PlaybackSpeed } from '../player/SpeedControl';
 import type { SceneContext } from '../stage/renderer';
 import type { ShaderMode } from '../stage/shader/gl';
 import type { Palette, PaletteVariant } from '../theme/palettes';
+import { coverSlide } from './core/Cover';
+import { introSlide } from './core/Intro';
 
 export interface ViewData {
   recap: WrappedData | null;
@@ -41,18 +43,7 @@ export interface SlideDef {
   Overlay?: (props: SlideProps) => JSX.Element | null;
 }
 
-export const slideRegistry = [
-  {
-    id: 'scaffold',
-    duration: 5000,
-    shaderMode: 0,
-    paletteVariant: 0,
-    energy: 0,
-    draw: () => {},
-    a11y: ({ t }) => `${t('scaffoldStatus')}. ${t('completePrompt')}`,
-    status: ({ t }) => t('scaffoldStatus'),
-  },
-] as const satisfies readonly SlideDef[];
+export const slideRegistry = [coverSlide, introSlide] as const;
 
 export function selectSlides(slides: readonly SlideDef[], data: ViewData) {
   return slides.filter(({ when }) => when?.(data) ?? true);

@@ -1,5 +1,23 @@
 import type { SceneContext } from '../renderer';
 
+export function wrapText(context: SceneContext, text: string, width: number) {
+  const lines: string[] = [];
+  for (const paragraph of text.split('\n')) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/u)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && context.measureText(next).width > width) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
 export function drawBarLabel(
   context: SceneContext,
   label: string,

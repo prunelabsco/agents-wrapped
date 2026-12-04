@@ -1,7 +1,13 @@
 import { stageWidth, type SceneContext } from '../stage/renderer';
 import { drawBarLabel } from '../stage/scene/text';
+import type { SlideProps } from '../slides/registry';
 import type { Palette } from '../theme/palettes';
 import { drawProgressBar } from './ProgressBar';
+
+export function formatSlideStatus({ data, t }: SlideProps, label: string) {
+  const agent = data.recap?.agents[0]?.agent;
+  return agent ? `${t(agent)} · ${label}` : label;
+}
 
 export function drawStatusLine(
   context: SceneContext,

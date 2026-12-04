@@ -55,7 +55,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] i18n: pilih bahasa otomatis, `--lang`, tombol ganti bahasa
 - [x] Kontrol kecepatan, `prefers-reduced-motion`
 - [x] Registry slide + `when()`
-- [ ] Slide Cover + Intro jalan dengan data demo
+- [x] Slide Cover + Intro jalan dengan data demo
 
 ## Fase 4: Slide inti (22 slide)
 

@@ -1,4 +1,4 @@
-import '@fontsource-variable/archivo';
+import '@fontsource-variable/archivo/standard.css';
 import '@fontsource-variable/jetbrains-mono';
 import './theme/tokens.css';
 import { createRoot } from 'react-dom/client';

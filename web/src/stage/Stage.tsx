@@ -9,7 +9,13 @@ import { A11yLayer } from './A11yLayer';
 import { drawStoryFrame } from './scene/bar';
 import { glyphFont, glyphs } from './shader/atlas';
 import type { ShaderMode } from './shader/gl';
-import { createRenderer, stageFont, stageHeight, stageWidth } from './renderer';
+import {
+  createRenderer,
+  stageFont,
+  stageHeight,
+  stageTitleFont,
+  stageWidth,
+} from './renderer';
 
 export function Stage({
   messages,
@@ -42,7 +48,7 @@ export function Stage({
   const canvas = useRef<HTMLCanvasElement>(null);
   const canGoPrevious = position > 1;
   const canGoNext = position < total;
-  const prompt = canGoNext ? messages.scaffoldPrompt : messages.completePrompt;
+  const prompt = canGoNext ? messages.continuePrompt : messages.completePrompt;
   const a11y = slide.a11y(slideProps);
   const status = slide.status(slideProps);
   const format = new Intl.NumberFormat(locale, { useGrouping: false });
@@ -74,6 +80,7 @@ export function Stage({
     if (!renderer) return;
 
     void document.fonts.load(stageFont).catch(() => undefined);
+    void document.fonts.load(stageTitleFont).catch(() => undefined);
     let activeRenderer = true;
     void document.fonts.load(glyphFont, glyphs).then(
       () => {

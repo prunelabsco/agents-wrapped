@@ -5,6 +5,7 @@ import { createAsciiShader, type ShaderFrame } from './shader/gl.js';
 export const stageWidth = 1080;
 export const stageHeight = 1920;
 export const stageFont = '600 35px "JetBrains Mono Variable"';
+export const stageTitleFont = '900 84px "Archivo Variable"';
 
 type StageCanvas = HTMLCanvasElement | OffscreenCanvas;
 export type SceneContext =
