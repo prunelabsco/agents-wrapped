@@ -46,7 +46,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 ## Fase 3: Player + visual dasar
 
-- [ ] `renderer.ts`: satu loop render WebGL + Canvas 2D, koordinat logis 1080x1920
+- [x] `renderer.ts`: satu loop render WebGL + Canvas 2D, koordinat logis 1080x1920
 - [ ] Stage 9:16 + Overlay klik, gesture, keyboard, A11yLayer
 - [ ] Status line, prompt bar, progress bar digambar di kanvas
 - [ ] Shader: port shader demo v3 ke WebGL2, 5 mode, morph antar mode, fallback
