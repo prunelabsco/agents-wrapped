@@ -82,7 +82,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Export worker: render offline frame per frame (OffscreenCanvas)
 - [x] Encode MP4 via WebCodecs + mediabunny, audio via OfflineAudioContext
 - [x] Fallback realtime MediaRecorder
-- [ ] Preset: Story, Satu slide, Klip GIF (gifenc), Kartu PNG
+- [x] Preset: Story, Satu slide, Klip GIF (gifenc), Kartu PNG
 - [ ] ExportSheet: preview, progress + estimasi, batal, toggle sembunyikan project dan suara, nama file otomatis
 - [ ] Tes: story 60 detik di bawah 20 MB, hasil MP4 bisa diputar di QuickTime dan Chrome
 

@@ -1,7 +1,13 @@
 import archivo from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
 import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import { encodeMp4, supportsMp4 } from './encode-mp4';
-import { previewFrames, type ExportRequest } from './frames';
+import { encodeGif } from './gif';
+import {
+  canvasBlob,
+  createExportFrames,
+  previewFrames,
+  type ExportRequest,
+} from './frames';
 
 const host = globalThis as unknown as {
   fonts: FontFaceSet;
@@ -34,14 +40,29 @@ host.onmessage = ({ data }) => {
     .then(async () => {
       const canvas = new OffscreenCanvas(1, 1);
       if ('request' in data) {
-        if (!(await supportsMp4(Boolean(data.samples)))) {
-          host.postMessage({ unsupported: true });
-          return;
+        const request = data.request;
+        const progress = (progress: number) => host.postMessage({ progress });
+        let blob: Blob;
+        if (request.preset === 'gif')
+          blob = await encodeGif(canvas, request, { progress });
+        else if (request.preset === 'card') {
+          const frames = createExportFrames(canvas, request);
+          try {
+            frames.draw(0);
+            blob = await canvasBlob(canvas);
+          } finally {
+            frames.dispose();
+          }
+        } else {
+          if (!(await supportsMp4(Boolean(data.samples)))) {
+            host.postMessage({ unsupported: true });
+            return;
+          }
+          blob = await encodeMp4(canvas, request, data.samples, {
+            limit: data.limit,
+            progress,
+          });
         }
-        const blob = await encodeMp4(canvas, data.request, data.samples, {
-          limit: data.limit,
-          progress: (progress) => host.postMessage({ progress }),
-        });
         host.postMessage({ blob });
       } else {
         host.postMessage({ blobs: await previewFrames(canvas, data) });
