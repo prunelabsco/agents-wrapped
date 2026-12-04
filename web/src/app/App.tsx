@@ -1,11 +1,21 @@
 import type { Messages } from '../i18n/en';
-import { Stage } from '../stage/Stage';
+import { Player } from '../player/Player';
+import { drawScaffold } from '../stage/renderer';
 import styles from './App.module.css';
 
 export function App({ messages }: { messages: Messages }) {
   return (
     <main className={styles.layout}>
-      <Stage messages={messages} />
+      <Player
+        messages={messages}
+        slides={[
+          {
+            id: 'scaffold',
+            a11y: `${messages.scaffoldStatus}. ${messages.scaffoldPrompt}`,
+            draw: (context) => drawScaffold(context, messages),
+          },
+        ]}
+      />
     </main>
   );
 }

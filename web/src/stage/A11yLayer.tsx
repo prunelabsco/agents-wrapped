@@ -1,2 +1,13 @@
-// TODO: Implement this module as described in .docs/COMPONENTS.md §4.
-export {};
+export function A11yLayer({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}) {
+  return (
+    <p className={className} aria-live="polite" aria-atomic>
+      {text}
+    </p>
+  );
+}

@@ -4,6 +4,8 @@ export const en = {
     'Could not load the recap. Restart Agents Wrapped and open the new URL.',
   scaffoldStatus: 'claude · scaffold',
   scaffoldPrompt: '> continue_',
+  previousSlide: 'Previous slide',
+  nextSlide: 'Next slide',
 };
 
 export type Messages = Record<keyof typeof en, string>;

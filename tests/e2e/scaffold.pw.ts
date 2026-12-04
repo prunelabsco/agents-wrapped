@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { en } from '../../web/src/i18n/en.ts';
 import { id } from '../../web/src/i18n/id.ts';
 
-test.use({ locale: 'id-ID', deviceScaleFactor: 3 });
+test.use({ locale: 'id-ID', deviceScaleFactor: 3, hasTouch: true });
 
 test('opens both scaffold languages without browser errors', async ({
   page,
@@ -95,4 +95,96 @@ test('renders the same frame when seeking on either canvas type', async ({
     expect(repeated).toEqual(first);
   }
   expect(frames[0]).toEqual(frames[1]);
+});
+
+test('navigates and pauses the stage through its overlay and keyboard', async ({
+  page,
+}) => {
+  const moduleUrls: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') moduleUrls.push(request.url());
+  });
+  await page.clock.install();
+  await page.goto('/?demo&lang=en');
+  await expect(page.getByRole('img')).toBeVisible();
+  const reactUrl = moduleUrls.find((url) => /\/react\.js(?:\?|$)/.test(url));
+  const reactDomUrl = moduleUrls.find((url) =>
+    /\/react-dom_client\.js(?:\?|$)/.test(url),
+  );
+  if (!reactUrl || !reactDomUrl) throw new Error('Missing React modules');
+
+  await page.evaluate(
+    async ({ playerUrl, messages, reactUrl, reactDomUrl }) => {
+      const { default: React } = await import(reactUrl);
+      const { default: ReactDOM } = await import(reactDomUrl);
+      const { Player } = await import(playerUrl);
+
+      document.getElementById('root')?.remove();
+      const mount = document.createElement('main');
+      document.body.append(mount);
+      ReactDOM.createRoot(mount).render(
+        React.createElement(Player, {
+          messages,
+          slides: ['Synthetic first slide', 'Synthetic second slide'].map(
+            (a11y) => ({
+              id: a11y,
+              a11y,
+              draw: (context: CanvasRenderingContext2D, time: number) => {
+                context.fillStyle = `rgb(${Math.floor(time / 8) % 256}, 0, 0)`;
+                context.fillRect(0, 0, 1080, 1920);
+              },
+            }),
+          ),
+        }),
+      );
+    },
+    {
+      playerUrl: '/src/player/Player.tsx',
+      messages: en,
+      reactUrl,
+      reactDomUrl,
+    },
+  );
+
+  const live = page.locator('[aria-live="polite"]');
+  const previous = page.getByRole('button', { name: en.previousSlide });
+  const next = page.getByRole('button', { name: en.nextSlide });
+  const readFrame = () =>
+    page
+      .locator('canvas')
+      .evaluate(
+        (canvas: HTMLCanvasElement) =>
+          canvas.getContext('2d')?.getImageData(0, 0, 1, 1).data[0],
+      );
+  await expect(live).toHaveText('Synthetic first slide');
+  await expect(previous).toBeDisabled();
+  await next.tap();
+  await expect(live).toHaveText('Synthetic second slide');
+  await expect(next).toBeDisabled();
+  await page.keyboard.press('ArrowLeft');
+  await expect(live).toHaveText('Synthetic first slide');
+  await page.keyboard.press('ArrowRight');
+  await expect(live).toHaveText('Synthetic second slide');
+
+  await page.keyboard.press('Space');
+  await page.clock.runFor(50);
+  const pausedFrame = await readFrame();
+  await page.clock.runFor(150);
+  expect(await readFrame()).toBe(pausedFrame);
+  await page.keyboard.press('Space');
+  await page.clock.runFor(150);
+  expect(await readFrame()).not.toBe(pausedFrame);
+
+  await previous.hover();
+  await page.mouse.down();
+  await page.clock.runFor(300);
+  const heldFrame = await readFrame();
+  await page.clock.runFor(150);
+  expect(await readFrame()).toBe(heldFrame);
+  await page.mouse.up();
+  await page.clock.runFor(150);
+  expect(await readFrame()).not.toBe(heldFrame);
+  await expect(live).toHaveText('Synthetic second slide');
+  await previous.click();
+  await expect(live).toHaveText('Synthetic first slide');
 });

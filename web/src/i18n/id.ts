@@ -6,4 +6,6 @@ export const id = {
     'Rekap gagal dimuat. Jalankan ulang Agents Wrapped dan buka URL yang baru.',
   scaffoldStatus: 'claude · scaffold',
   scaffoldPrompt: '> lanjut_',
+  previousSlide: 'Slide sebelumnya',
+  nextSlide: 'Slide berikutnya',
 } satisfies Messages;

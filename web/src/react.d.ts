@@ -11,6 +11,12 @@ declare module 'react' {
   }
 
   export function useRef<T>(initialValue: T | null): RefObject<T | null>;
+  export function useState<T>(
+    initialValue: T,
+  ): [T, (value: T | ((previous: T) => T)) => void];
+  export function useEffectEvent<T extends (...args: never[]) => unknown>(
+    callback: T,
+  ): T;
   export function useEffect(
     effect: () => void | (() => void),
     dependencies: readonly unknown[],
@@ -29,6 +35,27 @@ declare module 'react/jsx-runtime' {
 
     interface IntrinsicElements {
       main: { className?: string; children?: Element };
+      div: {
+        className?: string;
+        ref?: RefObject<HTMLDivElement | null>;
+        children?: Element | Element[];
+        role?: 'group';
+        tabIndex?: number;
+        'aria-label'?: string;
+      };
+      button: {
+        type: 'button';
+        className?: string;
+        tabIndex?: number;
+        'aria-label'?: string;
+        'aria-disabled'?: boolean;
+      };
+      p: {
+        className?: string;
+        children?: string;
+        'aria-live'?: 'polite';
+        'aria-atomic'?: boolean;
+      };
       canvas: {
         className?: string;
         ref?: RefObject<HTMLCanvasElement | null>;
