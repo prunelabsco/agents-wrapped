@@ -43,9 +43,11 @@ export interface SourceInfo {
 
 export interface YearRange {
   year: number;
+  timeZone?: string;
 }
 
 export interface Diagnostic {
+  code: 'skipped_line' | 'unreadable_file' | 'invalid_file';
   message: string;
 }
 
@@ -58,7 +60,7 @@ export interface AdapterEnv {
 export interface AgentAdapter {
   id: AgentId;
   displayName: string;
-  detect(env: AdapterEnv): Promise<SourceInfo | null>;
+  detect(env: AdapterEnv, range: YearRange): Promise<SourceInfo | null>;
   read(env: AdapterEnv, range: YearRange): AsyncIterable<NormalizedEvent>;
 }
 
@@ -87,7 +89,11 @@ const tradingCardSchema = z.object({
   stats: z.array(rankedSchema).length(3),
 });
 const multiAgentStatsSchema = z.strictObject({});
-const chatStatsSchema = z.strictObject({});
+const chatStatsSchema = z.strictObject({
+  conversations: countSchema,
+  messages: countSchema,
+});
+export type ChatStats = z.infer<typeof chatStatsSchema>;
 
 const yearStatsSchema = z.object({
   firstPrompt: z
@@ -127,7 +133,7 @@ export const wrappedDataSchema = z.object({
   generatedAt: z.iso.datetime(),
   agents: z.array(agentSummarySchema),
   combined: yearStatsSchema,
-  perAgent: z.record(agentIdSchema, yearStatsSchema),
+  perAgent: z.partialRecord(agentIdSchema, yearStatsSchema),
   multiAgent: multiAgentStatsSchema.optional(),
   claudeChat: chatStatsSchema.optional(),
   diagnostics: z.object({

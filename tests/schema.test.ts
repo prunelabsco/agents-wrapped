@@ -34,7 +34,8 @@ it('validates a v1 aggregate and rejects a malformed histogram', () => {
     generatedAt: '2026-12-04T00:00:00.000Z',
     agents: [{ agent: 'claude' }],
     combined: stats,
-    perAgent: { claude: stats, codex: stats, gemini: stats },
+    perAgent: { claude: stats },
+    claudeChat: { conversations: 2, messages: 5 },
     diagnostics: { skippedLines: 0, partial: false, notes: [] },
   };
 

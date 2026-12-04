@@ -6,7 +6,7 @@ Ibarat **penerjemah**: tiap agent menulis catatan hariannya dalam "bahasa" berbe
 file agent ──> Adapter (per agent) ──> NormalizedEvent[] ──> Aggregator ──> WrappedData ──> Web
 ```
 
-> Format file di bawah dicek dari dokumentasi resmi dan parser open source per Desember 2026. Format bisa berubah antar versi agent. Sebelum menulis parser, buka beberapa file asli di laptop Rakha untuk konfirmasi, lalu buat fixture palsu dengan bentuk yang sama.
+> Format file di bawah dicek dari dokumentasi resmi dan parser open source per Desember 2026. Format bisa berubah antar versi agent. Untuk pengembangan dan pengujian, buat fixture sintetis berdasarkan bentuk yang didokumentasikan.
 
 ## 1. Format data bersama
 
@@ -69,8 +69,18 @@ interface SourceInfo {
 interface AgentAdapter {
   id: AgentId;
   displayName: string;
-  detect(env: AdapterEnv): Promise<SourceInfo | null>;           // null = agent tidak terpasang
+  detect(env: AdapterEnv, range: YearRange): Promise<SourceInfo | null>;           // null = agent tidak terpasang
   read(env: AdapterEnv, range: YearRange): AsyncIterable<NormalizedEvent>;
+}
+
+interface YearRange {
+  year: number;
+  timeZone?: string;          // default zona waktu lokal
+}
+
+interface Diagnostic {
+  code: 'skipped_line' | 'unreadable_file' | 'invalid_file';
+  message: string;           // tanpa path atau isi data
 }
 
 interface AdapterEnv {
@@ -91,7 +101,7 @@ interface WrappedData {
   generatedAt: string;
   agents: AgentSummary[];       // urut dari yang paling aktif
   combined: YearStats;          // gabungan semua agent
-  perAgent: Record<AgentId, YearStats>;
+  perAgent: Partial<Record<AgentId, YearStats>>;
   multiAgent?: MultiAgentStats; // hanya ada kalau agents.length > 1
   claudeChat?: ChatStats;       // hanya kalau user memberi export claude.ai
   diagnostics: { skippedLines: number; partial: boolean; notes: string[] };
@@ -142,7 +152,7 @@ interface YearStats {
 - Cadangan: `~/.claude/history.jsonl` (daftar prompt per project) dan `~/.claude/stats-cache.json` (statistik harian) untuk hari yang transcript-nya sudah dihapus.
 - Opsional: export zip claude.ai lewat `--claude-export <path.zip>` (berisi `conversations.json`).
 
-**Bentuk baris JSONL (perkiraan, verifikasi dengan file asli)**
+**Bentuk baris JSONL yang dipakai fixture sintetis**
 - Field umum: `type` (`user` | `assistant` | `summary` | `system`), `timestamp`, `sessionId`, `cwd`, `gitBranch`, `version`, `entrypoint`, `isSidechain`.
 - `type: "user"`: `message.content` string atau array. Prompt user = content teks yang bukan `tool_result`.
 - `type: "assistant"`: `message.model`, `message.usage` (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`), `message.content[]` berisi blok `tool_use` dengan `name` dan `input` (ambil `file_path`/`path` untuk deteksi bahasa).
