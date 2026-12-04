@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { scan } from '../../src/cli/scan.ts';
+import { aggregateYear } from '../../src/core/aggregate.ts';
 import type { WrappedData } from '../../src/shared/schema.ts';
 import { countUp } from '../../web/src/fx/count-up.ts';
 import { decode } from '../../web/src/fx/decode.ts';
@@ -184,7 +185,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/19']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/20']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -196,7 +197,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/19']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/20']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -216,6 +217,10 @@ test('opens Cover and Intro in both languages without browser errors', async ({
     await demoStage.press('ArrowRight');
   }
   await expect(canvas).toHaveAccessibleName(/^Estimated ranking\. Top 100%/);
+  await demoStage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    'Sessions by interface. Terminal: 1',
+  );
   await demoStage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(/^Summary\. 2026/);
   await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
@@ -921,6 +926,7 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
     bigDay: undefined,
     valueUsd: undefined,
     topPercent: undefined,
+    places: [],
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
@@ -990,6 +996,7 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
     bigDay: undefined,
     valueUsd: undefined,
     topPercent: undefined,
+    places: [],
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
@@ -1147,6 +1154,7 @@ test('renders skills, tool calls, prompt categories, and language references in 
     bigDay: undefined,
     valueUsd: undefined,
     topPercent: undefined,
+    places: [],
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
@@ -1302,6 +1310,7 @@ test('shows activity and token estimates in registry order in both languages', a
     tokens: emptyTokenUsage,
     valueUsd: undefined,
     topPercent: undefined,
+    places: [],
   };
   const combined: WrappedData['combined'] = {
     ...blank,
@@ -1479,6 +1488,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     tokens: emptyTokenUsage,
     valueUsd: undefined,
     topPercent: undefined,
+    places: [],
     persona: { code: 'BDOQ' },
     devAge: { age: 35, reason: 'Fixture' },
   };
@@ -1565,5 +1575,149 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(exported).not.toContain('Synthetic private project');
     if (messages === en)
       await page.getByRole('button', { name: en.switchLanguage }).tap();
+  }
+});
+
+test('renders all observed coding interfaces and skips empty or zero counts', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const demo = await loadDemoRecap();
+  const entrypoints = [
+    'cli',
+    'cli',
+    'cli',
+    'claude-desktop',
+    'claude-desktop',
+    'claude-desktop',
+    'claude-vscode',
+    'claude-vscode',
+    'synthetic-client',
+    'synthetic-client',
+    'intellij',
+    'sdk-ts',
+    'browser',
+    undefined,
+  ];
+  const {
+    combined: { places },
+  } = aggregateYear(
+    entrypoints.map((entrypoint, index) => ({
+      agent: 'claude',
+      kind: 'session_start',
+      entrypoint,
+      sessionId: `fixture-${index}`,
+      ts: '2026-06-15T12:00:00Z',
+    })),
+    { year: 2026, timeZone: 'UTC' },
+  );
+  const blank: WrappedData['combined'] = {
+    ...demo.combined,
+    firstPrompt: undefined,
+    activeDays: 0,
+    sessions: 0,
+    hours: 0,
+    promptWords: 0,
+    hourHistogram: Array<number>(24).fill(0),
+    bigDay: undefined,
+    models: [],
+    projects: [],
+    skills: [],
+    tools: [],
+    useCases: [],
+    languages: [],
+    tokens: emptyTokenUsage,
+    valueUsd: undefined,
+    topPercent: undefined,
+    places: [],
+  };
+
+  for (const [token, stats] of Object.entries({
+    places: { ...blank, places, sessions: entrypoints.length },
+    'no-places': blank,
+    'zero-places': {
+      ...blank,
+      places: [{ key: 'terminal', label: 'Terminal', count: 0 }],
+    },
+  })) {
+    await page.route(`**/api/data?t=${token}`, (route) =>
+      route.fulfill({ json: { ...demo, combined: stats } }),
+    );
+  }
+
+  await page.goto('/?t=places&lang=en');
+  const stage = page.getByRole('group', { name: en.title });
+  const canvas = page.getByRole('img');
+  await stage.press('ArrowRight');
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    'Sessions by interface. Desktop app: 3. Terminal: 3. Other: 2. VS Code: 2. JetBrains: 1. SDK: 1. Web: 1',
+  );
+
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(canvas).toHaveAccessibleName(
+    'Sesi per antarmuka. Aplikasi desktop: 3. Terminal: 3. Lainnya: 2. VS Code: 2. JetBrains: 1. SDK: 1. Web: 1',
+  );
+
+  const { reduced, initial, settled } = await page.evaluate(
+    async ({ places, slideUrl, paletteUrl, i18nUrl }) => {
+      const { codingPlaceSlide } = await import(slideUrl);
+      const { getPalette } = await import(paletteUrl);
+      const { id } = await import(i18nUrl);
+      const palette = getPalette('claude', codingPlaceSlide.paletteVariant);
+      function chart(time: number, reducedMotion: boolean) {
+        const context = new OffscreenCanvas(1080, 1920).getContext('2d')!;
+        const bars: number[] = [];
+        const text: string[] = [];
+        context.fillRect = (_x, _y, width, height) => {
+          if (height === 14 && context.fillStyle !== palette.colors[1])
+            bars.push(width);
+        };
+        context.fillText = (value) => text.push(value);
+        codingPlaceSlide.draw({ context, palette, reducedMotion }, time, {
+          data: {
+            stats: { places },
+            recap: null,
+            hideProjects: false,
+            speed: 1,
+          },
+          locale: 'id',
+          t: (key: keyof typeof id) => id[key],
+        });
+        return { bars, text };
+      }
+      return {
+        reduced: chart(0, true),
+        initial: chart(0, false),
+        settled: chart(1200, false),
+      };
+    },
+    {
+      places,
+      slideUrl: '/src/slides/new/CodingPlace.ts',
+      paletteUrl: renderModules.paletteUrl,
+      i18nUrl: '/src/i18n/id.ts',
+    },
+  );
+  expect(reduced).toEqual(settled);
+  expect(reduced.text).toEqual(
+    expect.arrayContaining(['Aplikasi desktop', 'Lainnya', 'Web']),
+  );
+  expect(initial.bars).toEqual(Array<number>(7).fill(0));
+  expect(
+    reduced.bars.map((width) => Math.round((width * 3) / reduced.bars[0]!)),
+  ).toEqual([3, 3, 2, 2, 1, 1, 1]);
+
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(/^Rekap\. 2026/);
+
+  for (const token of ['no-places', 'zero-places']) {
+    await page.goto(`/?t=${token}&lang=en`);
+    await stage.press('ArrowRight');
+    await expect(canvas).toHaveAccessibleName(en.introTitle);
+    await expect(
+      page.getByRole('button', { name: en.nextSlide }),
+    ).toBeDisabled();
   }
 });

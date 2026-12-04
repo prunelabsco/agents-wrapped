@@ -29,6 +29,7 @@ import { topPercentSlide } from './core/TopPercent';
 import { personaTeaseSlide } from './core/PersonaTease';
 import { personaSlide } from './core/Persona';
 import { summarySlide } from './core/Summary';
+import { codingPlaceSlide } from './new/CodingPlace';
 
 export interface ViewData {
   recap: WrappedData | null;
@@ -90,6 +91,7 @@ export const slideRegistry = [
   topPercentSlide,
   personaTeaseSlide,
   personaSlide,
+  codingPlaceSlide,
   summarySlide,
 ] as const;
 
