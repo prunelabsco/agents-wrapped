@@ -44,7 +44,11 @@ const toolSchema = z.object({
   name: z.string().min(1),
   id: z.unknown().optional(),
   input: z
-    .object({ file_path: z.unknown().optional(), path: z.unknown().optional() })
+    .object({
+      file_path: z.unknown().optional(),
+      path: z.unknown().optional(),
+      command: z.unknown().optional(),
+    })
     .optional()
     .catch(undefined),
 });
@@ -173,11 +177,15 @@ export async function* readTranscript(
       if (tools.has(toolKey)) continue;
       tools.add(toolKey);
       const filePath = rawString(input?.file_path) ?? rawString(input?.path);
+      const command = name === 'Bash' ? rawString(input?.command) : undefined;
+      const usedClassicTool =
+        /^\s*(?:[\w./-]*\/)?(?:vim|make)(?=[\s;&|]|$)/u.test(command ?? '');
       yield {
         ...base,
         kind: 'tool_call',
         model,
         toolName: name,
+        ...(usedClassicTool ? { usedClassicTool } : {}),
         filePaths: filePath ? [filePath] : undefined,
       };
     }

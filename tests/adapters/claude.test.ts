@@ -150,3 +150,48 @@ it('counts ZIP conversations and messages in the local year and reports unreadab
     { code: 'unreadable_file', message: 'Could not read Claude chat export.' },
   ]);
 });
+
+it('records direct classic tool use without retaining shell commands', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'agents-wrapped-dev-age-'));
+  try {
+    const project = join(root, 'projects', 'synthetic');
+    await mkdir(project, { recursive: true });
+    const calls = [
+      ['Bash', 'vim synthetic-secret.txt'],
+      ['Bash', '/usr/bin/make synthetic-target'],
+      ['Bash', 'echo vim synthetic-marker'],
+      ['Bash', 'makeup synthetic-arg'],
+      ['Read', 'make synthetic-ignored'],
+    ];
+    await writeFile(
+      join(project, 'test.jsonl'),
+      JSON.stringify({
+        type: 'assistant',
+        sessionId: 'synthetic',
+        timestamp: '2026-01-04T12:00:00Z',
+        message: {
+          id: 'synthetic-message',
+          content: calls.map(([name, command], index) => ({
+            type: 'tool_use',
+            id: `tool-${index}`,
+            name,
+            input: { command },
+          })),
+        },
+      }),
+    );
+    const events = await collect(claudeAdapter.read(adapterEnv(root), range));
+    const tools = events.filter(({ kind }) => kind === 'tool_call');
+    expect(tools.map(({ usedClassicTool }) => usedClassicTool)).toEqual([
+      true,
+      true,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    for (const [, command] of calls)
+      expect(JSON.stringify(events)).not.toContain(command);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

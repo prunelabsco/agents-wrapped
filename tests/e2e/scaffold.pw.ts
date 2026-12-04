@@ -1464,6 +1464,29 @@ test('reveals the persona and downloads a localized Summary card', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const demo = await loadDemoRecap();
+  const base = { agent: 'claude' as const, sessionId: 'dev-age-fixture' };
+  const politePrompt =
+    'Tolong uraikan bagaimana contoh sintetis ini bekerja dan jelaskan semua langkahnya secara lengkap dari awal sampai akhir agar orang baru bisa mengikuti setiap bagian tanpa harus bertanya lagi tentang konteks sebelumnya.';
+  const {
+    combined: { devAge },
+  } = aggregateYear(
+    [
+      ...[0, 1, 2].map((minute) => ({
+        ...base,
+        kind: 'user_prompt' as const,
+        ts: `2026-06-15T03:0${minute}:00Z`,
+        text: politePrompt,
+      })),
+      {
+        ...base,
+        kind: 'tool_call',
+        toolName: 'Bash',
+        usedClassicTool: true,
+        ts: '2026-06-15T03:03:00Z',
+      },
+    ],
+    { year: 2026, timeZone: 'Asia/Jakarta' },
+  );
   const combined: WrappedData['combined'] = {
     ...demo.combined,
     firstPrompt: undefined,
@@ -1490,7 +1513,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     topPercent: undefined,
     places: [],
     persona: { code: 'BDOQ' },
-    devAge: { age: 35, reason: 'Fixture' },
+    devAge,
   };
   await page.route('**/api/data?t=persona', (route) =>
     route.fulfill({ json: { ...demo, combined } }),
@@ -1529,6 +1552,26 @@ test('reveals the persona and downloads a localized Summary card', async ({
     .poll(() => calls.evaluate(({ liveText }) => liveText.has('BDOQ')))
     .toBe(true);
   await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    `Dev age: 95. ${en.devAgeClassicTools} ${en.devAgeDisclaimer}`,
+  );
+  await expect
+    .poll(() => calls.evaluate(({ liveText }) => liveText.has('95')))
+    .toBe(true);
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(canvas).toHaveAccessibleName(
+    `Umur dev: 95. ${id.devAgeClassicTools} ${id.devAgeDisclaimer}`,
+  );
+  await expect
+    .poll(() =>
+      calls.evaluate(
+        ({ liveText }, reason) => liveText.has(reason),
+        id.devAgeClassicTools,
+      ),
+    )
+    .toBe(true);
+  await page.getByRole('button', { name: id.switchLanguage }).tap();
+  await stage.press('ArrowRight');
 
   for (const [messages, heading, sessions] of [
     [en, 'Summary 2026', 'Sessions: 1,234'],
@@ -1539,7 +1582,8 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(name).toContain('Test Model 3: 6');
     expect(name).not.toContain('Test Model 4');
     expect(name).not.toContain('Synthetic private project');
-    expect(name).toContain(`${messages.summaryDevAge}: 35`);
+    expect(name).toContain(`${messages.devAgeTitle}: 95`);
+    expect(name).toContain(messages.devAgeDisclaimer);
     await expect(
       page.getByRole('button', { name: messages.nextSlide }),
     ).toBeDisabled();
@@ -1569,6 +1613,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
         'BDOQ',
         'Test Model 3',
         'npx @kearakha/agents-wrapped',
+        messages.devAgeDisclaimer,
       ]),
     );
     expect(exported).not.toContain('Test Model 4');

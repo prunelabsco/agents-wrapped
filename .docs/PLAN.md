@@ -70,7 +70,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 ## Fase 5: Slide baru
 
 - [x] Coding Place
-- [ ] Dev Age (+ disclaimer, + test rentang 12 sampai 95)
+- [x] Dev Age (+ disclaimer, + test rentang 12 sampai 95)
 - [ ] Time Machine (12 bulan, interaktif)
 - [ ] Agent Twin (arketipe fiktif, Q1)
 - [ ] Trading Cards (holo ASCII, bisa dibagikan satu per satu)

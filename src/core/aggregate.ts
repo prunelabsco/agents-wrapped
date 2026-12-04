@@ -6,6 +6,7 @@ import type {
   YearRange,
   YearStats,
 } from '../shared/schema.ts';
+import { devAgePromptSignals, inferDevAge } from './heuristics/dev-age.ts';
 import { inferPersona } from './heuristics/persona.ts';
 import { classifyUseCase } from './heuristics/use-cases.ts';
 import { normalizeLanguage } from './normalize/languages.ts';
@@ -18,7 +19,7 @@ import { weekdayIndex, yearCalendar } from './time.ts';
 
 type ActivityStats = Omit<
   YearStats,
-  'months' | 'topPercent' | 'devAge' | 'twin' | 'cards'
+  'months' | 'topPercent' | 'twin' | 'cards'
 >;
 
 interface TimedEvent {
@@ -59,6 +60,7 @@ function eventKey(event: NormalizedEvent, timestamp: number): string {
     event.entrypoint,
     event.model,
     event.toolName,
+    event.usedClassicTool === true,
     event.text,
     event.filePaths,
     usage && [
@@ -106,6 +108,13 @@ function summarize(
   const useCases: Rankings = new Map();
   const promptHours = Array<number>(24).fill(0);
   let delegated = false;
+  const devAgeSignals = {
+    words: 0,
+    shorthand: 0,
+    polite: 0,
+    emoji: 0,
+    classicTools: false,
+  };
   let amount = 0;
   let fullyPriced = true;
 
@@ -116,16 +125,22 @@ function summarize(
     delegated ||= event.isSubagent === true;
 
     if (event.kind === 'user_prompt' && event.text?.trim()) {
+      const words = event.text.trim().split(/\s+/u).length;
       if (!event.isSubagent) {
         promptHours[hour] = (promptHours[hour] ?? 0) + 1;
         const category = classifyUseCase(event.text);
         if (category) countRank(useCases, category);
+        const signals = devAgePromptSignals(event.text);
+        devAgeSignals.words += words;
+        devAgeSignals.shorthand += Number(signals.shorthand);
+        devAgeSignals.polite += Number(signals.polite);
+        devAgeSignals.emoji += Number(signals.emoji);
       }
       stats.firstPrompt ??= {
         text: event.text.slice(0, 280).replace(/[\uD800-\uDBFF]$/u, ''),
         ts: new Date(timestamp).toISOString(),
       };
-      stats.promptWords += event.text.trim().split(/\s+/u).length;
+      stats.promptWords += words;
       const skill = /^\/([\w:-]+)(?:\s|$)/u.exec(event.text.trimStart())?.[1];
       if (skill) countRank(skills, skill);
     }
@@ -134,6 +149,7 @@ function summarize(
       countRank(models, key, label);
     }
     if (event.kind === 'tool_call') {
+      devAgeSignals.classicTools ||= event.usedClassicTool === true;
       if (event.toolName) {
         countRank(tools, event.toolName);
         delegated ||= /^(?:agent|task|spawn_agent)$/iu.test(
@@ -209,6 +225,8 @@ function summarize(
     sessionMinutes: durationMs / 60_000,
   });
   if (persona) stats.persona = persona;
+  const devAge = inferDevAge({ ...devAgeSignals, promptHours });
+  if (devAge) stats.devAge = devAge;
   return stats;
 }
 

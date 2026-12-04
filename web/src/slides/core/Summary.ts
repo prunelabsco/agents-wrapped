@@ -44,7 +44,7 @@ function summaryData({ data, locale, t }: SlideProps) {
   if (code) profile.push({ label: t('personaTitle'), value: code });
   if (stats?.devAge)
     profile.push({
-      label: t('summaryDevAge'),
+      label: t('devAgeTitle'),
       value: format.format(stats.devAge.age),
     });
   return {
@@ -85,6 +85,7 @@ export const summarySlide: SlideDef = {
       ...metrics.map(({ label, value }) => `${label}: ${value}`),
       models.length ? describeRows(props.t('modelTitle'), models) : '',
       ...profile.map(({ label, value }) => `${label}: ${value}`),
+      props.data.stats?.devAge ? props.t('devAgeDisclaimer') : '',
     ]
       .filter(Boolean)
       .join('. ');
@@ -155,6 +156,16 @@ export const summarySlide: SlideDef = {
     }
 
     context.textAlign = 'left';
+    context.fillStyle = palette.colors[4];
+    if (props.data.stats?.devAge) {
+      context.font = '550 36px "Archivo Variable"';
+      wrapText(context, props.t('devAgeDisclaimer'), width - 70).forEach(
+        (line, index) => {
+          context.fillText(line, left, y - 14 + index * 42, width - 70);
+        },
+      );
+    }
+
     context.font = '550 31px "JetBrains Mono Variable"';
     context.fillStyle = palette.colors[4];
     context.fillText('npx @kearakha/agents-wrapped', left, 1534, width - 70);

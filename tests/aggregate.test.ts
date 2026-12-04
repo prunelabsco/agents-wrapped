@@ -2,6 +2,10 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { claudeAdapter } from '../src/adapters/claude/index.ts';
 import { aggregateYear } from '../src/core/aggregate.ts';
+import {
+  devAgePromptSignals,
+  inferDevAge,
+} from '../src/core/heuristics/dev-age.ts';
 import { personaNames } from '../src/core/heuristics/persona-names.ts';
 import { inferPersona } from '../src/core/heuristics/persona.ts';
 import { estimateTopPercent } from '../src/core/heuristics/top-percent.ts';
@@ -407,4 +411,68 @@ it('derives combined and per-agent heuristics from deduplicated root prompts', (
   expect(perAgent.claude?.persona).toEqual({ code: 'EDOQ' });
   expect(combined.persona).toEqual({ code: 'EDOQ' });
   expect(perAgent.codex?.persona).toBeUndefined();
+});
+
+it('clamps Dev Age and picks the strongest observed signal', () => {
+  const day = Array<number>(24).fill(0);
+  day[12] = 3;
+  const night = Array<number>(24).fill(0);
+  night[22] = 2;
+  night[6] = 1;
+  const neutral = {
+    promptHours: day,
+    words: 45,
+    shorthand: 0,
+    polite: 0,
+    emoji: 0,
+    classicTools: false,
+  };
+  expect(inferDevAge({ ...neutral, promptHours: [2] })).toBeUndefined();
+  expect(inferDevAge(neutral)).toEqual({ age: 35, reason: 'neutral' });
+  expect(inferDevAge({ ...neutral, promptHours: night })).toEqual({
+    age: 25,
+    reason: 'night',
+  });
+  expect(
+    inferDevAge({ ...neutral, promptHours: night, shorthand: 2, emoji: 2 }),
+  ).toEqual({ age: 12, reason: 'shorthand' });
+  expect(
+    inferDevAge({ ...neutral, words: 90, polite: 2, classicTools: true }),
+  ).toEqual({ age: 95, reason: 'classicTools' });
+  expect(inferDevAge({ ...neutral, words: 90, polite: 2 })).toEqual({
+    age: 70,
+    reason: 'detailed',
+  });
+  expect(devAgePromptSignals('Tolong benerin ini 😺')).toEqual({
+    shorthand: true,
+    polite: true,
+    emoji: true,
+  });
+  expect(devAgePromptSignals('please inspect the toggle')).toEqual({
+    shorthand: false,
+    polite: true,
+    emoji: false,
+  });
+});
+
+it('uses deduplicated root prompts for combined and per-agent Dev Age', () => {
+  const prompt = {
+    agent: 'claude',
+    kind: 'user_prompt',
+    sessionId: 'dev-age',
+    ts: '2026-06-01T15:00:00Z',
+    text: 'fix pls 😺',
+  } as const;
+  const events = [
+    prompt,
+    { ...prompt },
+    { ...prompt, ts: '2026-06-01T15:02:00Z' },
+    { ...prompt, ts: '2026-06-01T15:03:00Z', isSubagent: true },
+    { ...prompt, ts: '2025-06-01T15:04:00Z' },
+    { ...prompt, ts: '2026-06-01T15:04:00Z', agent: 'codex' as const },
+  ];
+  const { combined, perAgent } = aggregateYear(events, range);
+  expect(combined.devAge).toEqual({ age: 12, reason: 'shorthand' });
+  expect(perAgent.claude?.devAge).toBeUndefined();
+  expect(perAgent.codex?.devAge).toBeUndefined();
 });

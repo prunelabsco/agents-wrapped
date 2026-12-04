@@ -42,6 +42,7 @@ interface NormalizedEvent {
   entrypoint?: string;         // nilai mentah, mis. "cli", "claude-vscode", "codex-tui"
   model?: string;              // nama model mentah
   toolName?: string;           // nama tool mentah
+  usedClassicTool?: boolean;  // penanda panggilan vim/make, tanpa isi perintah
   text?: string;               // HANYA untuk user_prompt, dipakai lokal untuk statistik kata
   filePaths?: string[];        // file yang disentuh tool (untuk deteksi bahasa)
   usage?: TokenUsage;
@@ -168,6 +169,7 @@ interface YearStats {
 
 **Pemetaan**
 - `entrypoint` (mis. `cli`, `claude-desktop`, `claude-vscode`, `sdk-ts`) ke Coding Place.
+- Blok tool `Bash` dengan perintah langsung `vim` atau `make` menghasilkan penanda `usedClassicTool`. Argumen perintah tetap di adapter.
 - `isSidechain: true` ke `isSubagent`.
 - Skill: prompt yang diawali `/nama` atau tool `Skill`.
 - Usage: satu event `usage` per pesan assistant. Pesan assistant yang sama bisa tertulis beberapa kali (streaming), dedup pakai `message.id`.
