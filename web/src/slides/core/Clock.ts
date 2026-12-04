@@ -51,7 +51,7 @@ export const clockSlide: SlideDef = {
     context.textBaseline = 'middle';
     context.fillStyle = palette.colors[4];
     context.font = '850 90px "Archivo Variable"';
-    context.fillText(props.t('clockTitle'), cx, 472, 920);
+    context.fillText(props.t('clockTitle'), cx, 515, 920);
 
     const hourLabel = new Intl.NumberFormat(props.locale, {
       minimumIntegerDigits: 2,

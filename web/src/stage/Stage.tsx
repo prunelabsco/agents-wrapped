@@ -368,7 +368,7 @@ export function Stage({
         />
       </div>
       {Overlay && <Overlay {...slideProps} onSelectChoice={onSelectChoice} />}
-      <div className={styles.viewerControls}>
+      <div className={styles.viewerControls} data-viewer-controls>
         {slideProps.data.recap ? (
           <button
             type="button"
@@ -377,7 +377,7 @@ export function Stage({
             aria-label={messages.autoPlay}
             onClick={onAutoPlayToggle}
           >
-            {autoPlay ? messages.autoPlaying : messages.autoPlay}
+            {autoPlay ? messages.pauseShort : messages.playShort}
           </button>
         ) : null}
         <SpeedControl
@@ -400,7 +400,7 @@ export function Stage({
           aria-label={messages.sound}
           onClick={() => void toggleSound()}
         >
-          {sound ? messages.soundOn : messages.soundOff}
+          {messages.sound}
         </button>
         {soundError ? (
           <p role="alert" className={styles.soundError}>
@@ -411,10 +411,11 @@ export function Stage({
           <button
             type="button"
             className={styles.viewerButton}
+            aria-label={messages.hideProjects}
             aria-pressed={slideProps.data.hideProjects}
             onClick={onHideProjectsToggle}
           >
-            {messages.hideProjects}
+            {messages.projectAliasShort}
           </button>
         ) : null}
         {agentFilter ? (

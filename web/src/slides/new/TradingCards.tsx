@@ -126,15 +126,7 @@ export const tradingCardsSlide: SlideDef = {
         ].join('. ')
       : props.t('cardsTitle');
   },
-  draw: (scene, time, props) => {
-    drawTradingCard(scene, time, props);
-    const { context, palette } = scene;
-    context.font = '850 69px "Archivo Variable"';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillStyle = palette.colors[4];
-    context.fillText(props.t('cardsTitle'), 540, 370, 880);
-  },
+  draw: (scene, time, props) => drawTradingCard(scene, time, props),
   Overlay: (props) => (
     <div
       className="card-choices"

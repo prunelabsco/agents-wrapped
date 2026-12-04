@@ -108,13 +108,13 @@ export const summarySlide: SlideDef = {
     const left = x + 35;
     context.font = '650 36px "JetBrains Mono Variable"';
     context.fillStyle = palette.text;
-    context.fillText(`> ${agents || props.t('title')}`, left, 395, width - 70);
+    context.fillText(`> ${agents || props.t('title')}`, left, 491, width - 70);
     context.font = '900 106px "Archivo Variable"';
     context.fillStyle = palette.colors[4];
     context.fillText(
       `${props.t('summaryStatus')} ${year ?? ''}`,
       left,
-      509,
+      601,
       width - 70,
     );
 
@@ -123,11 +123,11 @@ export const summarySlide: SlideDef = {
       const column = left + columnWidth * index;
       context.font = '850 78px "Archivo Variable"';
       context.fillStyle = palette.text;
-      context.fillText(value, column, 658, columnWidth - 16);
+      context.fillText(value, column, 713, columnWidth - 16);
       context.font = '600 34px "Archivo Variable"';
       context.fillStyle = palette.colors[4];
       wrapText(context, label, columnWidth - 16).forEach((line, lineIndex) => {
-        context.fillText(line, column, 728 + lineIndex * 39, columnWidth - 16);
+        context.fillText(line, column, 774 + lineIndex * 39, columnWidth - 16);
       });
     });
 

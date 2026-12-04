@@ -191,14 +191,14 @@ export const en = {
   exportError: 'Export failed. Try again.',
   exportSaved: 'Download ready.',
   sound: 'Sound',
-  soundOn: 'Sound on',
-  soundOff: 'Sound off',
   soundError: 'Sound could not start. Try again.',
   hideProjects: 'Hide project names',
   autoPlay: 'Auto-play',
-  autoPlaying: 'Auto-playing',
+  playShort: 'Play',
+  pauseShort: 'Pause',
+  projectAliasShort: 'Alias',
   playbackSpeed: 'Playback speed',
-  targetLanguage: 'Bahasa Indonesia',
+  targetLanguage: 'ID',
   switchLanguage: 'Bahasa Indonesia (switch language)',
 };
 

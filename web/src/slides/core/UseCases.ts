@@ -110,7 +110,7 @@ export const useCasesSlide: SlideDef = {
     context.textAlign = 'left';
     context.font = '850 88px "Archivo Variable"';
     context.fillStyle = palette.colors[4];
-    context.fillText(t('useCasesTitle'), 80, 478, 920);
+    context.fillText(t('useCasesTitle'), 80, 515, 920);
 
     context.fillStyle = palette.colors[0];
     context.globalAlpha = 0.9;

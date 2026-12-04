@@ -84,8 +84,8 @@ export const timeMachineSlide: SlideDef = {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = palette.colors[4];
-    context.font = '850 92px "Archivo Variable"';
-    context.fillText(props.t('timeMachineTitle'), stageWidth / 2, 482, 880);
+    context.font = '850 82px "Archivo Variable"';
+    context.fillText(props.t('timeMachineTitle'), stageWidth / 2, 515, 880);
     for (const [index, month] of (props.data.stats?.months ?? []).entries()) {
       const x = 100 + (index % 4) * 220;
       const y = 610 + Math.floor(index / 4) * 145;

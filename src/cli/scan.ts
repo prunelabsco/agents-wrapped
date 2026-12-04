@@ -119,7 +119,7 @@ function multiDemoEvents(
   const models = {
     claude: 'claude-sonnet-4-6',
     codex: 'gpt-5.2-codex',
-    gemini: 'gemini-3-pro-preview',
+    gemini: 'gemini-3.1-pro-preview',
   };
   const places = { claude: 'cli', codex: 'Codex Desktop', gemini: 'vscode' };
   const projects = ['Harbor', 'Atlas', 'Kite'];
