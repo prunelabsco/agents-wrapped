@@ -1,0 +1,10 @@
+{"timestamp":"2026-01-05T08:00:00Z","type":"session_meta","payload":{"id":"atlas","cwd":"/synthetic/Atlas","originator":"Codex Desktop"}}
+{"timestamp":"2026-01-05T08:00:01Z","type":"turn_context","payload":{"model":"gpt-5.2-codex"}}
+{"timestamp":"2026-01-05T08:00:02Z","type":"event_msg","payload":{"type":"user_message","message":"Add coverage for the route."}}
+{"timestamp":"2026-01-05T08:01:00Z","type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","call_id":"patch-1","input":"*** Begin Patch\n*** Add File: src/route.test.ts\n+test();\n*** End Patch"}}
+{"timestamp":"2026-01-05T08:02:00Z","type":"response_item","payload":{"type":"message","role":"assistant","id":"response-1"}}
+{"timestamp":"2026-01-05T08:02:01Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":20,"output_tokens":40,"reasoning_output_tokens":12}}}}
+{"timestamp":"2026-01-05T08:02:02Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":20,"output_tokens":40,"reasoning_output_tokens":12}}}}
+{"timestamp":"2026-01-05T08:02:04Z","type":"token_usage_record","payload":{"total_token_usage":{"input_tokens":180,"cached_input_tokens":60,"output_tokens":88,"reasoning_output_tokens":29}}}
+{"timestamp":"2026-01-05T08:02:05Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":220,"output_tokens":105}}}}
+invalid json

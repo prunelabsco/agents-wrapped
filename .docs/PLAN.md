@@ -89,7 +89,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 ## Fase 7: Multi agent + rilis
 
-- [ ] Adapter Codex + fixture + test
+- [x] Adapter Codex + fixture + test
 - [ ] Adapter Gemini + fixture + test
 - [ ] Slide Lineup, HeadToHead, Combo (hanya kalau > 1 agent)
 - [ ] Filter per agent + "Wrapped per agent" di akhir story

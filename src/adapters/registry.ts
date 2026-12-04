@@ -1,4 +1,6 @@
 import type { AgentAdapter } from '../shared/schema.ts';
 import { claudeAdapter } from './claude/index.ts';
 
-export const adapters: readonly AgentAdapter[] = [claudeAdapter];
+import { codexAdapter } from './codex/index.ts';
+
+export const adapters: readonly AgentAdapter[] = [claudeAdapter, codexAdapter];

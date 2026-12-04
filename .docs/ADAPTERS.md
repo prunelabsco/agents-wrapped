@@ -191,7 +191,7 @@ interface YearStats {
 - `type: "turn_context"`: `payload.model`.
 - `type: "response_item"`: pesan dan panggilan tool (`payload.type` = `message`, `function_call` dengan `name` seperti `shell`/`apply_patch`, `web_search_call`, dst).
 - `type: "event_msg"`: `payload.type` = `user_message` (prompt user), `token_count` (`payload.info.total_token_usage` kumulatif dan `last_token_usage`).
-- Versi baru bisa menulis `token_usage_record`. Kalau ada, pakai itu dan abaikan `token_count` setelahnya.
+- Versi baru bisa menulis `token_usage_record`. Kalau ada, pakai itu dan abaikan `token_count` setelahnya. Fixture mencakup record modern di tingkat teratas dan `custom_tool_call` dengan patch mentah di `payload.input`.
 
 **Pemetaan**
 - `originator` ke Coding Place (`codex-tui`/`codex_cli_rs`/`codex_exec` = terminal, `Codex Desktop` = desktop, nama IDE = vscode/jetbrains).

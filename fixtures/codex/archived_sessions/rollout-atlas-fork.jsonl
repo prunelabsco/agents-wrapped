@@ -1,0 +1,5 @@
+{"timestamp":"2026-02-14T08:00:00Z","type":"session_meta","payload":{"id":"atlas-fork","cwd":"/synthetic/Atlas","originator":"codex-tui","forked_from_id":"atlas"}}
+{"timestamp":"2026-01-05T08:00:01Z","type":"turn_context","payload":{"model":"gpt-5.2-codex"}}
+{"timestamp":"2026-01-05T08:00:02Z","type":"event_msg","payload":{"type":"user_message","message":"Add coverage for the route."}}
+{"timestamp":"2026-01-05T08:02:00Z","type":"response_item","payload":{"type":"message","role":"assistant","id":"response-1"}}
+{"timestamp":"2026-02-14T08:00:02Z","type":"event_msg","payload":{"type":"user_message","message":"Refactor the test helpers."}}
