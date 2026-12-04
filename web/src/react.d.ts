@@ -47,6 +47,7 @@ declare module 'react/jsx-runtime' {
         className?: string;
         ref?: RefObject<HTMLDivElement | null>;
         children?: Element | (Element | null | undefined)[];
+        'aria-live'?: 'polite';
         role?: 'group' | 'radiogroup';
         style?: Record<`--${string}`, string>;
         tabIndex?: number;
@@ -71,15 +72,33 @@ declare module 'react/jsx-runtime' {
       };
       input: {
         className?: string;
-        type: 'radio';
-        name: string;
+        type: 'radio' | 'checkbox';
+        name?: string;
+        disabled?: boolean;
         checked: boolean;
         onChange: () => void;
       };
+      dialog: {
+        ref?: RefObject<HTMLDialogElement | null>;
+        className?: string;
+        'aria-label'?: string;
+        onCancel?: () => void;
+        children?: (Element | null)[];
+      };
+      h2: { children?: string };
+      img: { src?: string; alt: string };
+      select: {
+        value: string;
+        disabled?: boolean;
+        onChange: (event: { currentTarget: HTMLSelectElement }) => void;
+        children?: Element[];
+      };
+      option: { key: string; value: string; children?: string };
+      progress: { max: number; value: number; 'aria-label'?: string };
       p: {
         className?: string;
         children?: string;
-        role?: 'alert';
+        role?: 'alert' | 'status';
         'aria-live'?: 'polite';
         'aria-atomic'?: boolean;
       };

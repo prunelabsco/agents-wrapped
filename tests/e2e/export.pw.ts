@@ -172,3 +172,41 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
   expect(result.privatePrompt).toBe('•••');
   expect(result.containsSourceProject).toBe(false);
 });
+
+test('uses the localized ExportSheet, cancels a job, and downloads a private card', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?demo&lang=id&hideProjects=1&mute');
+  await page.getByRole('button', { name: 'Ekspor', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ekspor' });
+  await expect(
+    dialog.getByRole('checkbox', { name: 'Sembunyikan nama project' }),
+  ).toBeChecked();
+  await expect(
+    dialog.getByRole('checkbox', { name: 'Sertakan suara' }),
+  ).not.toBeChecked();
+  await expect(
+    dialog.getByRole('img', { name: 'Frame pertama' }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('img', { name: 'Frame terakhir' }),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Unduh', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Batalkan ekspor' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Ekspor dibatalkan.');
+  await dialog.getByRole('combobox', { name: 'Format' }).selectOption('card');
+  await expect(
+    dialog.getByRole('checkbox', { name: 'Sertakan suara' }),
+  ).toBeDisabled();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.getByRole('button', { name: 'Unduh', exact: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(
+    'agents-wrapped-2026-claude-summary.png',
+  );
+  await expect(dialog.getByRole('status')).toHaveText('Unduhan siap.');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});

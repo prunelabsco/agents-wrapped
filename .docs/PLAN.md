@@ -83,7 +83,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Encode MP4 via WebCodecs + mediabunny, audio via OfflineAudioContext
 - [x] Fallback realtime MediaRecorder
 - [x] Preset: Story, Satu slide, Klip GIF (gifenc), Kartu PNG
-- [ ] ExportSheet: preview, progress + estimasi, batal, toggle sembunyikan project dan suara, nama file otomatis
+- [x] ExportSheet: preview, progress + estimasi, batal, toggle sembunyikan project dan suara, nama file otomatis
 - [ ] Tes: story 60 detik di bawah 20 MB, hasil MP4 bisa diputar di QuickTime dan Chrome
 
 ## Fase 7: Multi agent + rilis

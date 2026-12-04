@@ -211,8 +211,8 @@
 
 .cardDownload {
   position: absolute;
-  inset-inline-end: 4%;
-  inset-block-start: 16%;
+  inset-inline-end: 17%;
+  inset-block-start: 75.3%;
 }
 
 .viewerControls {
@@ -246,4 +246,119 @@
 :global(.card-choice:focus-visible) {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.exportSheet {
+  box-sizing: border-box;
+  width: min(100% - 24px, 466px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    500 0.95rem 'Archivo Variable',
+    sans-serif;
+}
+
+.exportSheet::backdrop {
+  background: rgb(0 0 0 / 74%);
+}
+
+.exportSheet h2,
+.exportSheet p {
+  margin: 0;
+}
+
+.exportHeader,
+.exportToggles,
+.exportActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.exportField,
+.exportProgress {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+}
+
+.exportField select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.exportToggles {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.exportCheck {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.exportCheck input {
+  accent-color: var(--ink);
+}
+
+.exportPreviews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  min-height: 118px;
+  margin-block: 8px 16px;
+}
+
+.exportPreviews img {
+  display: block;
+  max-width: 100%;
+  height: min(27dvh, 234px);
+  aspect-ratio: 9 / 16;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  object-fit: contain;
+}
+
+.exportPreviews p {
+  align-self: center;
+  grid-column: 1 / -1;
+}
+
+.exportProgress progress {
+  width: 100%;
+  accent-color: var(--ink);
+}
+
+.exportActions {
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+.exportPrimary {
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  color: var(--bg);
+  background: var(--ink);
+  font:
+    650 0.85rem 'JetBrains Mono Variable',
+    ui-monospace,
+    monospace;
+  cursor: pointer;
 }

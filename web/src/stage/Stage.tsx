@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createEnergyReader, timedReaction } from '../audio/analyser';
 import { createLiveMusic } from '../audio/music';
 import styles from '../app/App.module.css';
+import { ExportSheet } from '../export/ExportSheet';
 import { downloadSummaryPng, downloadTradingCardPng } from '../export/png';
 import { hasProjects } from '../slides/core/Projects';
 import { summarySlide } from '../slides/core/Summary';
@@ -59,6 +60,7 @@ export function Stage({
   const isCard = slide.id === 'trading-cards';
   const music = useRef<ReturnType<typeof createLiveMusic>>(null);
   const energy = useRef<() => number>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const [sound, setSound] = useState(false);
   const [soundError, setSoundError] = useState(false);
   useEffect(() => () => music.current?.stop(), []);
@@ -115,7 +117,7 @@ export function Stage({
     slideProps,
     status,
     palette,
-    paused,
+    paused: paused || exportOpen,
     speed,
     position,
     total,
@@ -337,7 +339,24 @@ export function Stage({
             {messages.hideProjects}
           </button>
         ) : null}
+        {slideProps.data.recap ? (
+          <button
+            type="button"
+            className={styles.viewerButton}
+            onClick={() => setExportOpen(true)}
+          >
+            {messages.exportTitle}
+          </button>
+        ) : null}
       </div>
+      {exportOpen ? (
+        <ExportSheet
+          slide={slide.id}
+          current={slideProps}
+          hasSound={sound}
+          onClose={() => setExportOpen(false)}
+        />
+      ) : null}
       {isCard || slide.id === summarySlide.id ? (
         <div className={isCard ? styles.cardDownload : styles.summaryDownload}>
           <button
