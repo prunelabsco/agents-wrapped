@@ -132,7 +132,7 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
   const result = await page.evaluate(
     async ({ renderUrl, framesUrl }) => {
       const { renderExport } = await import(renderUrl);
-      const { exportData } = await import(framesUrl);
+      const { createExportFrames, exportData } = await import(framesUrl);
       const recap = await fetch('/api/demo').then((response) =>
         response.json(),
       );
@@ -149,14 +149,40 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
         sound: false,
       };
       const opts = { signal: new AbortController().signal, progress: () => {} };
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Missing canvas');
+      const labels: string[] = [];
+      const fillText = ctx.fillText.bind(ctx);
+      ctx.fillText = (label, x, y, maxWidth) => {
+        labels.push(label);
+        fillText(label, x, y, maxWidth);
+      };
+      const frames = createExportFrames(canvas, request);
+      frames.draw(2200);
+      frames.dispose();
       const GIF = await renderExport(request, opts);
-      const PNG = await renderExport({ ...request, preset: 'card' }, opts);
+      const offscreen = window.OffscreenCanvas;
+      let PNG: Blob;
+      try {
+        Object.defineProperty(window, 'OffscreenCanvas', {
+          value: undefined,
+          configurable: true,
+        });
+        PNG = await renderExport({ ...request, preset: 'card' }, opts);
+      } finally {
+        Object.defineProperty(window, 'OffscreenCanvas', {
+          value: offscreen,
+          configurable: true,
+        });
+      }
       const gif = new DataView(await GIF.slice(0, 10).arrayBuffer());
       const png = new DataView(await PNG.slice(0, 24).arrayBuffer());
       return {
         gif: [GIF.type, gif.getUint16(6, true), gif.getUint16(8, true)],
         png: [PNG.type, png.getUint32(16), png.getUint32(20)],
         alias: data.stats.projects[0].label,
+        labels,
         privatePrompt: data.stats.firstPrompt.text,
         containsSourceProject: JSON.stringify(data).includes('Atlas'),
       };
@@ -169,6 +195,8 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
   expect(result.gif).toEqual(['image/gif', 540, 960]);
   expect(result.png).toEqual(['image/png', 1080, 1920]);
   expect(result.alias).toBe('project-01');
+  expect(result.labels).toContain('project-01');
+  expect(result.labels).not.toContain('Atlas');
   expect(result.privatePrompt).toBe('•••');
   expect(result.containsSourceProject).toBe(false);
 });
