@@ -1,3 +1,5 @@
+import { stat } from 'node:fs/promises';
+import { readFallback } from './fallback.ts';
 import type { AgentAdapter } from '../../shared/schema.ts';
 import {
   configRoot,
@@ -7,12 +9,14 @@ import {
 } from './source.ts';
 import { readTranscript, transcriptRows } from './transcript.ts';
 
-export const claudeAdapter: AgentAdapter = {
+export const claudeAdapter = {
   id: 'claude',
   displayName: 'Claude Code',
   async detect(env, range) {
-    const files = await transcriptFiles(env);
-    if (files.length === 0) return null;
+    const root = configRoot(env);
+    const directory = await stat(root).catch(() => undefined);
+    if (!directory?.isDirectory()) return null;
+    const files = await transcriptFiles(env, false);
 
     const formatter = localDateFormatter(range);
     let oldestTs: string | undefined;
@@ -27,7 +31,7 @@ export const claudeAdapter: AgentAdapter = {
     const partial = firstDay === undefined || firstDay.slice(5) > '01-21';
     return {
       agent: 'claude',
-      roots: [configRoot(env)],
+      roots: [root],
       fileCount: files.length,
       oldestTs,
       partial,
@@ -35,4 +39,5 @@ export const claudeAdapter: AgentAdapter = {
     };
   },
   read: readTranscript,
-};
+  readFallback,
+} satisfies AgentAdapter;

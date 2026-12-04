@@ -71,6 +71,14 @@ interface AgentAdapter {
   displayName: string;
   detect(env: AdapterEnv, range: YearRange): Promise<SourceInfo | null>;           // null = agent tidak terpasang
   read(env: AdapterEnv, range: YearRange): AsyncIterable<NormalizedEvent>;
+  readFallback?(env: AdapterEnv, range: YearRange): Promise<DailyFallbackStats[]>;
+}
+
+interface DailyFallbackStats {
+  date: string;               // YYYY-MM-DD, tanggal lokal
+  messageCount?: number;
+  sessionCount?: number;
+  promptCount?: number;
 }
 
 interface YearRange {
@@ -164,7 +172,7 @@ interface YearStats {
 - Usage: satu event `usage` per pesan assistant. Pesan assistant yang sama bisa tertulis beberapa kali (streaming), dedup pakai `message.id`.
 
 **Catatan data hilang**
-- Claude Code menghapus transcript lebih tua dari `cleanupPeriodDays` (default 30 hari). Tandai `partial` dan isi celah harian dari `stats-cache.json`/`history.jsonl` (hanya hitungan, tanpa tool/model).
+- Claude Code menghapus transcript lebih tua dari `cleanupPeriodDays` (default 30 hari). Tandai `partial` jika transcript target mulai setelah 21 Januari (tanggal lokal) atau kosong. `readFallback` mengembalikan jumlah pesan/sesi dari cache dan jumlah prompt dari history untuk tanggal tanpa transcript. Hitungan cadangan dikembalikan terpisah, tanpa teks, tool, atau model.
 
 ## 3. Adapter Codex CLI
 

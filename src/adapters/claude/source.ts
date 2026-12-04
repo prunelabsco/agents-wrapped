@@ -37,7 +37,10 @@ export function inputDiagnostic(
   report?.({ code, message: `${messages[code]} ${source}.` });
 }
 
-export async function transcriptFiles(env: AdapterEnv): Promise<string[]> {
+export async function transcriptFiles(
+  env: AdapterEnv,
+  report = true,
+): Promise<string[]> {
   try {
     return (
       await fastGlob('**/*.jsonl', {
@@ -46,7 +49,8 @@ export async function transcriptFiles(env: AdapterEnv): Promise<string[]> {
       })
     ).sort();
   } catch {
-    inputDiagnostic(env.onDiagnostic, 'unreadable_file', 'transcript');
+    if (report)
+      inputDiagnostic(env.onDiagnostic, 'unreadable_file', 'transcript');
     return [];
   }
 }

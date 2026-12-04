@@ -57,11 +57,22 @@ export interface AdapterEnv {
   onDiagnostic(diagnostic: Diagnostic): void;
 }
 
+export interface DailyFallbackStats {
+  date: string;
+  messageCount?: number;
+  sessionCount?: number;
+  promptCount?: number;
+}
+
 export interface AgentAdapter {
   id: AgentId;
   displayName: string;
   detect(env: AdapterEnv, range: YearRange): Promise<SourceInfo | null>;
   read(env: AdapterEnv, range: YearRange): AsyncIterable<NormalizedEvent>;
+  readFallback?(
+    env: AdapterEnv,
+    range: YearRange,
+  ): Promise<DailyFallbackStats[]>;
 }
 
 const rankedSchema = z.object({
