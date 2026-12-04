@@ -1,3 +1,4 @@
+import type { YearStats } from '../../../../src/shared/schema';
 import { stagger } from '../../fx/stagger';
 import type { SceneCtx } from '../../slides/registry';
 import { stageWidth } from '../renderer';
@@ -6,6 +7,20 @@ import { wrapText } from './text';
 export interface StatRow {
   label: string;
   value: string;
+}
+
+export function rankRows(
+  entries: readonly YearStats['tools'][number][],
+  locale: string,
+) {
+  const format = new Intl.NumberFormat(locale);
+  return entries
+    .filter(({ count }) => count > 0)
+    .slice(0, 5)
+    .map(({ label, count }) => ({
+      label,
+      value: format.format(count),
+    }));
 }
 
 export function describeRows(title: string, rows: readonly StatRow[]) {

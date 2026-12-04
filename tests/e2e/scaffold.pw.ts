@@ -175,7 +175,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/10']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/12']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -187,7 +187,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/10']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/12']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -890,6 +890,10 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
     calendar: Array<number>(365).fill(0),
     hours: 0,
     promptWords: 0,
+    skills: [],
+    tools: [],
+    useCases: [],
+    languages: [],
     models: [],
     projects: [],
     hourHistogram: Array<number>(24).fill(0),
@@ -945,6 +949,10 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
     activeDays: 0,
     hours: 0,
     promptWords: 0,
+    skills: [],
+    tools: [],
+    useCases: [],
+    languages: [],
     hourHistogram: Array<number>(24).fill(0),
     models: [
       rank('Model Alpha', 3200),
@@ -1035,6 +1043,135 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   await next.tap();
   await expect(canvas).toHaveAccessibleName(
     /^Sessions by project\. Synthetic Project 1: 6/,
+  );
+  await expect(next).toBeDisabled();
+});
+
+test('renders skills, tool calls, prompt categories, and language references in registry order', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const recap = await loadDemoRecap();
+  const rank = (key: string, label: string, count: number) => ({
+    key,
+    label,
+    count,
+  });
+  const combined = {
+    ...recap.combined,
+    firstPrompt: undefined,
+    activeDays: 0,
+    hours: 0,
+    promptWords: 0,
+    hourHistogram: Array<number>(24).fill(0),
+    models: [],
+    projects: [],
+    skills: [rank('review', 'review', 4)],
+    tools: ['Bash', 'Edit', 'Read', 'Grep', 'Glob', 'Write'].map(
+      (name, index) => rank(name, name, 6 - index),
+    ),
+    useCases: [
+      rank('bug', 'Bug', 16),
+      rank('test', 'Test', 4),
+      rank('docs', 'Docs', 1),
+    ],
+    languages: [
+      rank('typescript', 'TypeScript', 3),
+      rank('python', 'Python', 1),
+    ],
+  };
+  await page.route('**/api/data?t=work', (route) =>
+    route.fulfill({ json: { ...recap, combined } }),
+  );
+  await page.route('**/api/data?t=empty-categories', (route) =>
+    route.fulfill({
+      json: {
+        ...recap,
+        combined: { ...combined, useCases: [rank('bug', 'Bug', 0)] },
+      },
+    }),
+  );
+  await page.goto('/?t=work&lang=en');
+
+  const canvas = page.getByRole('img');
+  const captured = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
+    const context = element.getContext('2d');
+    if (!context) throw new Error('Missing 2D context');
+    const labels = new Set<string>();
+    const circles = new Map<string, { x: number; y: number; radius: number }>();
+    const fillText = context.fillText.bind(context);
+    const arc = context.arc.bind(context);
+    context.fillText = (text, x, y, width) => {
+      if (context.globalAlpha === 1) labels.add(text);
+      fillText(text, x, y, width);
+    };
+    context.arc = (x, y, radius, start, end, anticlockwise) => {
+      if (context.globalAlpha === 1 && y > 570 && y < 1090) {
+        circles.set(`${x},${y}`, { x, y, radius });
+      }
+      arc(x, y, radius, start, end, anticlockwise);
+    };
+    return { labels, circles };
+  });
+  const drawn = (label: string) =>
+    expect
+      .poll(() =>
+        captured.evaluate(({ labels }, text) => labels.has(text), label),
+      )
+      .toBe(true);
+
+  const next = page.getByRole('button', { name: en.nextSlide });
+  await next.tap();
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName('Skills and commands. review: 4');
+  await drawn('review');
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName(
+    'Tool calls. Bash: 6. Edit: 5. Read: 4. Grep: 3. Glob: 2',
+  );
+  await drawn('Glob');
+
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName(
+    'Prompt categories. Bug fixes: 16. Testing: 4. Documentation: 1',
+  );
+  await drawn('Documentation');
+  const circles = await captured.evaluate(({ circles }) => [
+    ...circles.values(),
+  ]);
+  const [largest, middle, smallest] = circles;
+  expect(circles).toHaveLength(3);
+  expect(largest!.radius / middle!.radius).toBeCloseTo(2);
+  expect(middle!.radius / smallest!.radius).toBeCloseTo(2);
+  for (const [index, circle] of circles.entries()) {
+    expect(circle.x - circle.radius).toBeGreaterThanOrEqual(99);
+    expect(circle.x + circle.radius).toBeLessThanOrEqual(981);
+    for (const other of circles.slice(index + 1)) {
+      expect(
+        Math.hypot(circle.x - other.x, circle.y - other.y),
+      ).toBeGreaterThanOrEqual(circle.radius + other.radius);
+    }
+  }
+
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(canvas).toHaveAccessibleName(
+    'Kategori prompt. Perbaikan bug: 16. Pengujian: 4. Dokumentasi: 1',
+  );
+  await drawn('Dokumentasi');
+  const nextId = page.getByRole('button', { name: id.nextSlide });
+  await nextId.tap();
+  await expect(canvas).toHaveAccessibleName(
+    'Referensi file per bahasa. TypeScript: 3. Python: 1',
+  );
+  await drawn('TypeScript');
+  await expect(nextId).toBeDisabled();
+  await captured.dispose();
+
+  await page.goto('/?t=empty-categories&lang=en');
+  for (let index = 0; index < 4; index++) await next.tap();
+  await expect(canvas).toHaveAccessibleName(
+    'File references by language. TypeScript: 3. Python: 1',
   );
   await expect(next).toBeDisabled();
 });
