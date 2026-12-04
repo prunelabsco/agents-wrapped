@@ -8,6 +8,11 @@ import type { ShaderMode } from '../stage/shader/gl';
 import type { Palette, PaletteVariant } from '../theme/palettes';
 import { coverSlide } from './core/Cover';
 import { introSlide } from './core/Intro';
+import { firstPromptSlide } from './core/FirstPrompt';
+import { daysSlide } from './core/Days';
+import { quizSlide } from './core/Quiz';
+import { hoursSlide } from './core/Hours';
+import { wordsSlide } from './core/Words';
 
 export interface ViewData {
   recap: WrappedData | null;
@@ -19,6 +24,7 @@ export interface ViewData {
 export interface SlideProps {
   data: ViewData;
   locale: Language;
+  selectedChoice?: number | null;
   t: (key: keyof Messages) => string;
 }
 
@@ -40,10 +46,20 @@ export interface SlideDef {
   draw: (scene: SceneCtx, time: number, props: SlideProps) => void;
   a11y: (props: SlideProps) => string;
   status: (props: SlideProps) => string;
-  Overlay?: (props: SlideProps) => JSX.Element | null;
+  Overlay?: (
+    props: SlideProps & { onSelectChoice: (choice: number) => void },
+  ) => JSX.Element | null;
 }
 
-export const slideRegistry = [coverSlide, introSlide] as const;
+export const slideRegistry = [
+  coverSlide,
+  introSlide,
+  firstPromptSlide,
+  daysSlide,
+  quizSlide,
+  hoursSlide,
+  wordsSlide,
+] as const;
 
 export function selectSlides(slides: readonly SlideDef[], data: ViewData) {
   return slides.filter(({ when }) => when?.(data) ?? true);

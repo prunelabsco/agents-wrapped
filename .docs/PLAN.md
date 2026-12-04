@@ -59,7 +59,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 ## Fase 4: Slide inti (22 slide)
 
-- [ ] FirstPrompt, Days, Quiz, Hours, Words
+- [x] FirstPrompt, Days, Quiz, Hours, Words
 - [ ] ModelTease, Model, Projects, Chat (kondisional)
 - [ ] Skills, Tools, UseCases, Languages
 - [ ] Clock, BigDay, Receipts, Value, TopPercent

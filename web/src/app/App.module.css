@@ -119,3 +119,32 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.quizChoices {
+  position: absolute;
+  inset-inline-start: var(--quiz-left);
+  inset-block-start: var(--quiz-top);
+  inline-size: var(--quiz-width);
+  block-size: var(--quiz-height);
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: var(--quiz-gap);
+  pointer-events: none;
+}
+
+.quizChoices button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+
+.quizChoices button[aria-disabled='true'] {
+  cursor: default;
+}
+
+.quizChoices button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}

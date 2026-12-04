@@ -46,13 +46,15 @@ declare module 'react/jsx-runtime' {
       div: {
         className?: string;
         ref?: RefObject<HTMLDivElement | null>;
-        children?: Element | Element[];
+        children?: Element | (Element | null | undefined)[];
         role?: 'group' | 'radiogroup';
+        style?: Record<`--${string}`, string>;
         tabIndex?: number;
         'aria-label'?: string;
       };
       button: {
         type: 'button';
+        key?: number;
         className?: string;
         children?: string;
         onClick?: () => void;

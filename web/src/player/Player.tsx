@@ -23,6 +23,7 @@ export function Player({
   data: ViewerData;
 }) {
   const [index, setIndex] = useState(0);
+  const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
@@ -42,6 +43,7 @@ export function Player({
   );
 
   function move(direction: Direction) {
+    setSelectedChoice(null);
     setIndex((current) =>
       Math.max(0, Math.min(last, Math.min(current, last) + direction)),
     );
@@ -53,7 +55,15 @@ export function Player({
         messages={messages}
         onLanguageToggle={onLanguageToggle}
         slide={slide}
-        slideProps={{ data: view, locale: language, t: (key) => messages[key] }}
+        slideProps={{
+          data: view,
+          locale: language,
+          selectedChoice,
+          t: (key) => messages[key],
+        }}
+        onSelectChoice={(choice) =>
+          setSelectedChoice((current) => current ?? choice)
+        }
         palette={palette}
         paused={paused || held}
         onSpeedChange={setSpeed}

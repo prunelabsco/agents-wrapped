@@ -104,9 +104,14 @@ export function bindGestures(
     (event) => {
       const target = event.target;
       const zone = getZone(target);
+      const choice =
+        target instanceof HTMLButtonElement &&
+        target.hasAttribute('data-slide-choice') &&
+        stage.contains(target);
       if (
         target !== doc.body &&
         target !== stage &&
+        !choice &&
         !(zone && stage.contains(zone))
       )
         return;
@@ -120,8 +125,11 @@ export function bindGestures(
 
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
-        if (!event.repeat) controls.move(event.key === 'ArrowLeft' ? -1 : 1);
-      } else if (event.code === 'Space' && !zone) {
+        if (!event.repeat) {
+          if (choice) stage.focus({ preventScroll: true });
+          controls.move(event.key === 'ArrowLeft' ? -1 : 1);
+        }
+      } else if (event.code === 'Space' && !zone && !choice) {
         event.preventDefault();
         if (!event.repeat) controls.togglePause();
       }

@@ -175,7 +175,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/2']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/7']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -184,10 +184,10 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(canvas).toHaveAccessibleName(
     id.introTitle.replaceAll('\n', ' '),
   );
-  await expect(next).toBeDisabled();
+  await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/2']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/7']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -767,4 +767,156 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await advance(16);
   expect(await cursorColor()).toEqual(hiddenCursor);
+});
+
+test('renders the five core slides and answers the quiz by touch and keyboard', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  const recap = await scan(
+    { range: { year: 2024, timeZone: 'UTC' }, agents: ['claude'], demo: true },
+    { home: '', envVars: {} },
+    () => {},
+  );
+  recap.combined.calendar[59] = 3;
+  recap.combined.activeDays += 1;
+  recap.combined.hourHistogram[9] = 3;
+  recap.combined.hourHistogram[17] = 2;
+
+  await page.route('**/api/data?t=leap', (route) =>
+    route.fulfill({ json: recap }),
+  );
+  await page.goto('/?t=leap&lang=en');
+  const canvas = page.getByRole('img');
+  const stage = page.getByRole('group', { name: en.title });
+  const frame = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
+    const context = element.getContext('2d');
+    if (!context) throw new Error('Missing 2D context');
+    const labels = new Set<string>();
+    const activeCells = new Set<string>();
+    const fillText = context.fillText.bind(context);
+    const fillRect = context.fillRect.bind(context);
+    context.fillText = (text, x, y, maxWidth) => {
+      if (context.globalAlpha === 1) labels.add(text);
+      fillText(text, x, y, maxWidth);
+    };
+    context.fillRect = (x, y, width, height) => {
+      if (width === 24 && height === 18 && context.fillStyle === '#f0a07f') {
+        activeCells.add(`${x},${y}`);
+      }
+      fillRect(x, y, width, height);
+    };
+    return { labels, activeCells };
+  });
+  const drawn = (label: string) =>
+    expect
+      .poll(() => frame.evaluate(({ labels }, key) => labels.has(key), label))
+      .toBe(true);
+
+  await stage.press('ArrowRight');
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(/First prompt/);
+  await drawn(recap.combined.firstPrompt?.text ?? '');
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName('2 Active days');
+  await drawn('2');
+  await drawn('Dec');
+  // 29 February 2024 sits in the fifth column and fifth row of February.
+  await expect
+    .poll(() => frame.evaluate(({ activeCells }) => activeCells.has('532,981')))
+    .toBe(true);
+
+  await stage.press('ArrowRight');
+  const quiz = page.getByRole('group', { name: en.quizQuestion });
+  await expect(quiz.getByRole('button')).toHaveCount(3);
+  await quiz.getByRole('button', { name: '09:00' }).tap();
+  await expect(canvas).toHaveAccessibleName('Not quite. Peak hour: 12:00.');
+  await drawn('Not quite. Peak hour: 12:00.');
+  await expect(quiz.getByRole('button', { name: '12:00' })).toBeDisabled();
+
+  await stage.press('ArrowLeft');
+  await stage.press('ArrowRight');
+  const correct = quiz.getByRole('button', { name: '12:00' });
+  await correct.press('Space');
+  await expect(canvas).toHaveAccessibleName(
+    'Correct! Your busiest hour was 12:00.',
+  );
+  await correct.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName('Total session time. 5 min');
+  await drawn(en.hoursStatus);
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    /Prompt words.*Less than 0.01 books/,
+  );
+  await drawn('Less than 0.01 books');
+  await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
+
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(canvas).toHaveAccessibleName(
+    /Kata dalam prompt.*Kurang dari 0,01 buku/,
+  );
+  await drawn('Kurang dari 0,01 buku');
+  const stageId = page.getByRole('group', { name: id.title });
+  await stageId.press('ArrowLeft');
+  await drawn(id.hoursStatus);
+  await stageId.press('ArrowLeft');
+  await expect(canvas).toHaveAccessibleName(id.quizQuestion);
+  const quizId = page.getByRole('group', { name: id.quizQuestion });
+  await quizId.getByRole('button', { name: /^12[.:]00$/ }).press('Enter');
+  await expect(canvas).toHaveAccessibleName(/^Betul!/);
+  await stageId.press('ArrowLeft');
+  await drawn(id.daysStatus);
+  await stageId.press('ArrowLeft');
+  await drawn(id.firstPromptStatus);
+  await frame.dispose();
+  expect(errors).toEqual([]);
+});
+
+test('skips missing stats and quiz ties in the real story navigation', async ({
+  page,
+}) => {
+  const recap = await loadDemoRecap();
+  const stats = {
+    ...recap.combined,
+    firstPrompt: undefined,
+    activeDays: 0,
+    calendar: Array<number>(365).fill(0),
+    hours: 0,
+    promptWords: 0,
+    hourHistogram: Array<number>(24).fill(0),
+  };
+  await page.route('**/api/data?t=empty', (route) =>
+    route.fulfill({ json: { ...recap, combined: stats } }),
+  );
+  await page.route('**/api/data?t=tie', (route) =>
+    route.fulfill({
+      json: {
+        ...recap,
+        combined: {
+          ...stats,
+          promptWords: 1,
+          hourHistogram: stats.hourHistogram.map((_, hour) =>
+            hour < 2 ? 1 : 0,
+          ),
+        },
+      },
+    }),
+  );
+  const next = page.getByRole('button', { name: en.nextSlide });
+  await page.goto('/?t=empty&lang=en');
+  await next.tap();
+  await expect(page.getByRole('img')).toHaveAccessibleName(en.introTitle);
+  await expect(next).toBeDisabled();
+  await page.goto('/?t=tie&lang=en');
+  await next.tap();
+  await next.tap();
+  await expect(page.getByRole('img')).toHaveAccessibleName(/Prompt words/);
+  await expect(next).toBeDisabled();
 });

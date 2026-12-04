@@ -22,6 +22,7 @@ export function Stage({
   onLanguageToggle,
   slide,
   slideProps,
+  onSelectChoice,
   palette,
   paused,
   onSpeedChange,
@@ -33,6 +34,7 @@ export function Stage({
   onLanguageToggle: () => void;
   slide: SlideDef;
   slideProps: SlideProps;
+  onSelectChoice: (choice: number) => void;
   palette: Palette;
   paused: boolean;
   onSpeedChange: (speed: PlaybackSpeed) => void;
@@ -51,6 +53,7 @@ export function Stage({
   const prompt = canGoNext ? messages.continuePrompt : messages.completePrompt;
   const a11y = slide.a11y(slideProps);
   const status = slide.status(slideProps);
+  const { Overlay } = slide;
   const format = new Intl.NumberFormat(locale, { useGrouping: false });
   const readFrame = useEffectEvent(() => ({
     slide,
@@ -199,6 +202,7 @@ export function Stage({
           tabIndex={canGoNext ? 0 : -1}
         />
       </div>
+      {Overlay && <Overlay {...slideProps} onSelectChoice={onSelectChoice} />}
       <div className={styles.viewerControls}>
         <SpeedControl
           label={messages.playbackSpeed}
