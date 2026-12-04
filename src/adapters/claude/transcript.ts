@@ -16,21 +16,19 @@ import {
   transcriptFiles,
 } from './source.ts';
 
-const rowSchema = z
-  .object({ type: z.string() })
-  .and(z.record(z.string(), z.unknown()));
+const rowSchema = z.looseObject({ type: z.string() });
 const messageRowSchema = z.object({
   timestamp: dateTimeSchema,
   sessionId: z.string().min(1),
-  cwd: z.unknown(),
-  entrypoint: z.unknown(),
-  agentId: z.unknown(),
-  isSidechain: z.unknown(),
+  cwd: z.unknown().optional(),
+  entrypoint: z.unknown().optional(),
+  agentId: z.unknown().optional(),
+  isSidechain: z.unknown().optional(),
   message: z.object({
-    id: z.unknown(),
-    model: z.unknown(),
-    content: z.unknown(),
-    usage: z.unknown(),
+    id: z.unknown().optional(),
+    model: z.unknown().optional(),
+    content: z.unknown().optional(),
+    usage: z.unknown().optional(),
   }),
 });
 const auxiliaryTypes = new Set([
@@ -44,18 +42,18 @@ const auxiliaryTypes = new Set([
 const toolSchema = z.object({
   type: z.literal('tool_use'),
   name: z.string().min(1),
-  id: z.unknown(),
+  id: z.unknown().optional(),
   input: z
-    .object({ file_path: z.unknown(), path: z.unknown() })
+    .object({ file_path: z.unknown().optional(), path: z.unknown().optional() })
     .optional()
     .catch(undefined),
 });
 const textSchema = z.object({ type: z.literal('text'), text: z.string() });
 const usageSchema = z.object({
-  input_tokens: z.unknown(),
-  output_tokens: z.unknown(),
-  cache_read_input_tokens: z.unknown(),
-  cache_creation_input_tokens: z.unknown(),
+  input_tokens: z.unknown().optional(),
+  output_tokens: z.unknown().optional(),
+  cache_read_input_tokens: z.unknown().optional(),
+  cache_creation_input_tokens: z.unknown().optional(),
 });
 
 function rawString(value: unknown): string | undefined {

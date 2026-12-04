@@ -10,10 +10,10 @@ import {
 } from './source.ts';
 
 const conversationSchema = z.object({
-  create_time: z.unknown(),
+  create_time: z.unknown().optional(),
   chat_messages: z.array(z.unknown()).optional().catch(undefined),
 });
-const messageSchema = z.object({ create_time: z.unknown() });
+const messageSchema = z.object({ create_time: z.unknown().optional() });
 
 function summarize(data: unknown[], range: YearRange): ChatStats {
   const formatter = localDateFormatter(range);
