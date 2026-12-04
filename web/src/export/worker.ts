@@ -1,10 +1,18 @@
 import archivo from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
 import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import { encodeMp4, supportsMp4 } from './encode-mp4';
 import { previewFrames, type ExportRequest } from './frames';
 
 const host = globalThis as unknown as {
   fonts: FontFaceSet;
-  onmessage: ((event: MessageEvent<ExportRequest>) => void) | null;
+  onmessage:
+    | ((
+        event: MessageEvent<
+          | ExportRequest
+          | { request: ExportRequest; samples?: Float32Array; limit?: number }
+        >,
+      ) => void)
+    | null;
   postMessage(message: unknown): void;
 };
 
@@ -23,9 +31,25 @@ function loadFonts() {
 
 host.onmessage = ({ data }) => {
   void loadFonts()
-    .then(() => previewFrames(new OffscreenCanvas(1, 1), data))
-    .then(
-      (blobs) => host.postMessage({ blobs }),
-      () => host.postMessage({ error: true }),
+    .then(async () => {
+      const canvas = new OffscreenCanvas(1, 1);
+      if ('request' in data) {
+        if (!(await supportsMp4(Boolean(data.samples)))) {
+          host.postMessage({ unsupported: true });
+          return;
+        }
+        const blob = await encodeMp4(canvas, data.request, data.samples, {
+          limit: data.limit,
+          progress: (progress) => host.postMessage({ progress }),
+        });
+        host.postMessage({ blob });
+      } else {
+        host.postMessage({ blobs: await previewFrames(canvas, data) });
+      }
+    })
+    .catch((error: unknown) =>
+      host.postMessage({
+        error: error instanceof Error ? error.message : String(error),
+      }),
     );
 };
