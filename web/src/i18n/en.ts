@@ -105,6 +105,40 @@ export const en = {
   monthEventsDown: 'This month moved at a quieter pace.',
   monthSteady: 'You kept a steady pace.',
   monthPartial: 'Monthly totals reflect the available records.',
+  twinTitle: 'Agent Twin',
+  twinFictional: 'Fictional developer archetype',
+  twinDawnArchitect: 'Dawn Architect',
+  twinDawnArchitectDetail: 'You draw up the plan before opening the editor.',
+  twinMidnightArchitect: 'Midnight Architect',
+  twinMidnightArchitectDetail: 'Your big plans take shape after dark.',
+  twinFireFighter: 'The Firefighter',
+  twinFireFighterDetail:
+    'A short prompt and a quick patch are your first response.',
+  twinNightFixer: 'Night Shift Mechanic',
+  twinNightFixerDetail:
+    'You do your quickest repairs when the rest of the desk is asleep.',
+  twinDeskDetective: 'Desk Detective',
+  twinDeskDetectiveDetail:
+    'You follow clues through the code before touching a file.',
+  twinNightLibrarian: 'Night Librarian',
+  twinNightLibrarianDetail:
+    'After dark, you dig through the code and write down what you find.',
+  twinLaunchCaptain: 'Launch Captain',
+  twinLaunchCaptainDetail:
+    'You hand off pieces of the build and bring them together.',
+  twinMidnightCaptain: 'Midnight Launch Captain',
+  twinMidnightCaptainDetail: 'You keep the crew shipping after hours.',
+  twinCrewCartographer: 'Crew Cartographer',
+  twinCrewCartographerDetail:
+    'You send scouts ahead and assemble a detailed map.',
+  twinNightDispatcher: 'Night Dispatcher',
+  twinNightDispatcherDetail:
+    'You hand out small assignments and follow the results into the night.',
+  twinBenchTinkerer: 'Bench Tinkerer',
+  twinBenchTinkererDetail:
+    'You move comfortably between reading, testing, and changing things.',
+  twinSprintConductor: 'Sprint Conductor',
+  twinSprintConductorDetail: 'You keep several short jobs moving in parallel.',
   summaryStatus: 'Summary',
   summarySessions: 'Sessions',
   summaryDownload: 'Download PNG',

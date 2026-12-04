@@ -34,7 +34,7 @@ it('validates a v1 aggregate and rejects a malformed histogram', () => {
     })),
     persona: { code: 'BOLD' },
     devAge: { age: 35, reason: 'Fixture' },
-    twin: { name: 'Fixture', description: 'Fixture' },
+    twin: { id: 'dawnArchitect' },
     cards: [],
   };
   const data = {

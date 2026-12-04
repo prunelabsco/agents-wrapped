@@ -1800,3 +1800,36 @@ test('selects all twelve months with localized partial coverage', async ({
     /Desember.*riwayat yang tersedia/,
   );
 });
+
+test('reveals the same fictional Agent Twin in both languages', async ({
+  page,
+}) => {
+  const recap = await loadDemoRecap();
+  await page.route('**/api/data?t=twin', (route) =>
+    route.fulfill({
+      json: {
+        ...recap,
+        combined: { ...recap.combined, twin: { id: 'dawnArchitect' } },
+      },
+    }),
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?t=twin&lang=en');
+  const stage = page.getByRole('group', { name: en.title, exact: true });
+  const canvas = page.getByRole('img');
+  await expect(canvas).toHaveAccessibleName(/^Agents Wrapped/);
+  for (
+    let index = 0;
+    index < 25 &&
+    !(await canvas.getAttribute('aria-label'))?.includes(en.twinTitle);
+    index++
+  )
+    await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    /Dawn Architect.*Fictional developer archetype/,
+  );
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(canvas).toHaveAccessibleName(
+    /Arsitek Subuh.*Arketipe developer fiktif/,
+  );
+});

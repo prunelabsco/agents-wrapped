@@ -6,6 +6,7 @@ import type {
   YearRange,
   YearStats,
 } from '../shared/schema.ts';
+import { inferTwin } from './heuristics/agent-twin.ts';
 import { devAgePromptSignals, inferDevAge } from './heuristics/dev-age.ts';
 import { inferPersona } from './heuristics/persona.ts';
 import { classifyUseCase } from './heuristics/use-cases.ts';
@@ -17,10 +18,7 @@ import { estimateUsageUsd, pricingDate } from './pricing.ts';
 import { collectSessions } from './sessions.ts';
 import { weekdayIndex, yearCalendar } from './time.ts';
 
-type ActivityStats = Omit<
-  YearStats,
-  'months' | 'topPercent' | 'twin' | 'cards'
->;
+type ActivityStats = Omit<YearStats, 'months' | 'topPercent' | 'cards'>;
 
 interface TimedEvent {
   event: NormalizedEvent;
@@ -227,6 +225,13 @@ function summarize(
   if (persona) stats.persona = persona;
   const devAge = inferDevAge({ ...devAgeSignals, promptHours });
   if (devAge) stats.devAge = devAge;
+  const twin = inferTwin({
+    promptHours,
+    words: devAgeSignals.words,
+    toolCategories: stats.toolCategories,
+    delegated,
+  });
+  if (twin) stats.twin = twin;
   return stats;
 }
 

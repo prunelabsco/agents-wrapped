@@ -104,7 +104,22 @@ const devAgeSchema = z.object({
   age: z.int().min(12).max(95),
   reason: z.string(),
 });
-const agentTwinSchema = z.object({ name: z.string(), description: z.string() });
+const twinIdSchema = z.enum([
+  'dawnArchitect',
+  'midnightArchitect',
+  'fireFighter',
+  'nightFixer',
+  'deskDetective',
+  'nightLibrarian',
+  'launchCaptain',
+  'midnightCaptain',
+  'crewCartographer',
+  'nightDispatcher',
+  'benchTinkerer',
+  'sprintConductor',
+]);
+export type TwinId = z.infer<typeof twinIdSchema>;
+const agentTwinSchema = z.object({ id: twinIdSchema });
 const tradingCardSchema = z.object({
   agent: agentIdSchema,
   model: z.string().optional(),

@@ -107,6 +107,41 @@ export const id = {
   monthEventsDown: 'Ritme ngodingmu lebih santai bulan ini.',
   monthSteady: 'Ritme ngodingmu stabil.',
   monthPartial: 'Angka bulanan mengikuti riwayat yang tersedia.',
+  twinTitle: 'Kembaran Agent',
+  twinFictional: 'Arketipe developer fiktif',
+  twinDawnArchitect: 'Arsitek Subuh',
+  twinDawnArchitectDetail: 'Sebelum buka editor, kamu sudah bikin denahnya.',
+  twinMidnightArchitect: 'Arsitek Tengah Malam',
+  twinMidnightArchitectDetail: 'Rencana besarmu justru matang setelah gelap.',
+  twinFireFighter: 'Si Pemadam Kebakaran',
+  twinFireFighterDetail:
+    'Begitu ada bug, prompt singkat dan patch cepat langsung turun.',
+  twinNightFixer: 'Mekanik Shift Malam',
+  twinNightFixerDetail:
+    'Saat meja sebelah sudah sepi, kamu masih beresin patch.',
+  twinDeskDetective: 'Detektif Meja',
+  twinDeskDetectiveDetail:
+    'Kamu susuri petunjuk di kode sebelum menyentuh satu file pun.',
+  twinNightLibrarian: 'Pustakawan Malam',
+  twinNightLibrarianDetail:
+    'Malam-malam, kamu bongkar kode lalu catat temuannya.',
+  twinLaunchCaptain: 'Kapten Peluncuran',
+  twinLaunchCaptainDetail:
+    'Kamu bagi kerjaan, lalu merakit hasilnya saat mau rilis.',
+  twinMidnightCaptain: 'Kapten Rilis Malam',
+  twinMidnightCaptainDetail: 'Tim kecilmu tetap kirim patch selepas jam kerja.',
+  twinCrewCartographer: 'Pembuat Peta Tim',
+  twinCrewCartographerDetail:
+    'Kamu kirim pengintai dulu, lalu susun peta dari temuan mereka.',
+  twinNightDispatcher: 'Koordinator Malam',
+  twinNightDispatcherDetail:
+    'Kamu bagi tugas kecil dan pantau hasilnya sampai malam.',
+  twinBenchTinkerer: 'Pengoprek Bengkel',
+  twinBenchTinkererDetail:
+    'Kamu betah bolak-balik baca kode, ngetes, dan ngoprek.',
+  twinSprintConductor: 'Dirigen Sprint',
+  twinSprintConductorDetail:
+    'Beberapa kerjaan kecil bisa jalan bareng di tanganmu.',
   summaryStatus: 'Rekap',
   summarySessions: 'Sesi',
   summaryDownload: 'Unduh PNG',

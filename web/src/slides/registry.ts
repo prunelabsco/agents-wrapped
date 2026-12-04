@@ -28,6 +28,7 @@ import { valueSlide } from './core/Value';
 import { topPercentSlide } from './core/TopPercent';
 import { personaTeaseSlide } from './core/PersonaTease';
 import { personaSlide } from './core/Persona';
+import { agentTwinSlide } from './new/AgentTwin';
 import { timeMachineSlide } from './new/TimeMachine';
 import { summarySlide } from './core/Summary';
 import { codingPlaceSlide } from './new/CodingPlace';
@@ -96,6 +97,7 @@ export const slideRegistry = [
   codingPlaceSlide,
   devAgeSlide,
   timeMachineSlide,
+  agentTwinSlide,
   summarySlide,
 ] as const;
 
