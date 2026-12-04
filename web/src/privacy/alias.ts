@@ -1,2 +1,3 @@
-// TODO: Implement this module as described in .docs/COMPONENTS.md §4.
-export {};
+export function projectAlias(index: number) {
+  return `project-${String(index + 1).padStart(2, '0')}`;
+}

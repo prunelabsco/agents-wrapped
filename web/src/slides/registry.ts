@@ -13,6 +13,10 @@ import { daysSlide } from './core/Days';
 import { quizSlide } from './core/Quiz';
 import { hoursSlide } from './core/Hours';
 import { wordsSlide } from './core/Words';
+import { modelTeaseSlide } from './core/ModelTease';
+import { modelSlide } from './core/Model';
+import { projectsSlide } from './core/Projects';
+import { chatSlide } from './core/Chat';
 
 export interface ViewData {
   recap: WrappedData | null;
@@ -59,6 +63,10 @@ export const slideRegistry = [
   quizSlide,
   hoursSlide,
   wordsSlide,
+  modelTeaseSlide,
+  modelSlide,
+  projectsSlide,
+  chatSlide,
 ] as const;
 
 export function selectSlides(slides: readonly SlideDef[], data: ViewData) {

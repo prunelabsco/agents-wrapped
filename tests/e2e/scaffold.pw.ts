@@ -175,7 +175,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/7']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/10']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -187,7 +187,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/7']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/10']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -856,7 +856,7 @@ test('renders the five core slides and answers the quiz by touch and keyboard', 
     /Prompt words.*Less than 0.01 books/,
   );
   await drawn('Less than 0.01 books');
-  await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
+  await expect(page.getByRole('button', { name: en.nextSlide })).toBeEnabled();
 
   await page.getByRole('button', { name: en.switchLanguage }).tap();
   await expect(canvas).toHaveAccessibleName(
@@ -890,6 +890,8 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
     calendar: Array<number>(365).fill(0),
     hours: 0,
     promptWords: 0,
+    models: [],
+    projects: [],
     hourHistogram: Array<number>(24).fill(0),
   };
   await page.route('**/api/data?t=empty', (route) =>
@@ -918,5 +920,121 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
   await next.tap();
   await next.tap();
   await expect(page.getByRole('img')).toHaveAccessibleName(/Prompt words/);
+  await expect(next).toBeDisabled();
+});
+
+test('reveals ranked models and projects, masks project labels, and shows chat data only when present', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const recap = await scan(
+    {
+      range: { year: 2026, timeZone: 'Asia/Jakarta' },
+      agents: ['claude'],
+      demo: true,
+      claudeExport: 'fixtures/claude/export.zip',
+    },
+    { home: '', envVars: {} },
+    () => {},
+  );
+  const rank = (label: string, count: number) => ({ key: label, label, count });
+  const combined = {
+    ...recap.combined,
+    firstPrompt: undefined,
+    activeDays: 0,
+    hours: 0,
+    promptWords: 0,
+    hourHistogram: Array<number>(24).fill(0),
+    models: [
+      rank('Model Alpha', 3200),
+      rank('Model Beta', 3200),
+      rank('Model Gamma', 140),
+      rank('Model Delta', 70),
+    ],
+    projects: Array.from({ length: 6 }, (_, index) =>
+      rank(`Synthetic Project ${index + 1}`, 6 - index),
+    ),
+  };
+  await page.route('**/api/data?t=rankings', (route) =>
+    route.fulfill({ json: { ...recap, combined } }),
+  );
+  await page.route('**/api/data?t=project-only', (route) =>
+    route.fulfill({
+      json: {
+        ...recap,
+        combined: { ...combined, models: [rank('Model Alpha', 0)] },
+        claudeChat: { conversations: 0, messages: 0 },
+      },
+    }),
+  );
+
+  const canvas = page.getByRole('img');
+  await page.goto('/?t=rankings&hideProjects=1&lang=en');
+  await expect(canvas).toBeVisible();
+  const labels = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
+    const context = element.getContext('2d');
+    if (!context) throw new Error('Missing 2D context');
+    const labels = new Set<string>();
+    const fillText = context.fillText.bind(context);
+    context.fillText = (text, x, y, maxWidth) => {
+      if (context.globalAlpha === 1) labels.add(text);
+      fillText(text, x, y, maxWidth);
+    };
+    return labels;
+  });
+  const drawn = (label: string) =>
+    expect
+      .poll(() => labels.evaluate((text, key) => text.has(key), label))
+      .toBe(true);
+  const stage = page.getByRole('group', { name: en.title });
+  await stage.press('ArrowRight');
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(en.modelTeaseTitle);
+  await expect
+    .poll(() =>
+      labels.evaluate((text) =>
+        [...text].some((line) => line.endsWith('most?')),
+      ),
+    )
+    .toBe(true);
+
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    'Assistant messages by model. Model Alpha: 3,200. Model Beta: 3,200. Model Gamma: 140. First place is tied',
+  );
+  await drawn(en.modelTie);
+
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    'Sessions by project. project-01: 6. project-02: 5. project-03: 4. project-04: 3. project-05: 2',
+  );
+  await drawn('project-05');
+  expect(
+    await labels.evaluate((text) =>
+      [...text].some((label) => label.includes('Synthetic Project')),
+    ),
+  ).toBe(false);
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(canvas).toHaveAccessibleName(
+    /^Sesi per project\. project-01: 6/,
+  );
+  await drawn(id.projectsTitle);
+
+  await page.getByRole('group', { name: id.title }).press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    'Chat Claude.ai. Percakapan: 2. Pesan: 2',
+  );
+  await drawn(id.chatMessages);
+  await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
+  await labels.dispose();
+
+  await page.goto('/?t=project-only&lang=en');
+  const next = page.getByRole('button', { name: en.nextSlide });
+  await next.tap();
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName(
+    /^Sessions by project\. Synthetic Project 1: 6/,
+  );
   await expect(next).toBeDisabled();
 });
