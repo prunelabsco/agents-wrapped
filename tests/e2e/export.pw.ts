@@ -81,3 +81,46 @@ test('encodes a worker MP4 with the offline soundtrack when codecs are supported
   );
   expect(result.fileType).toBe('ftyp');
 });
+
+test('records a realtime fallback and can abort a second recording', async ({
+  page,
+}) => {
+  await page.goto('/?demo&lang=en');
+  const result = await page.evaluate(async (url) => {
+    const { encodeRealtime } = await import(url);
+    const recap = await fetch('/api/demo').then((response) => response.json());
+    const request = {
+      preset: 'slide',
+      data: { recap, stats: recap.combined, hideProjects: false, speed: 1.5 },
+      locale: 'en',
+      activeSlide: 'intro',
+      reducedMotion: true,
+      sound: false,
+    };
+    const controller = new AbortController();
+    const finished = await encodeRealtime(
+      document.createElement('canvas'),
+      request,
+      undefined,
+      controller.signal,
+      () => {},
+    );
+    const interrupted = new AbortController();
+    const recording = encodeRealtime(
+      document.createElement('canvas'),
+      request,
+      undefined,
+      interrupted.signal,
+      () => {},
+    );
+    interrupted.abort();
+    const aborted = await recording.then(
+      () => false,
+      (error: DOMException) => error.name === 'AbortError',
+    );
+    return { type: finished.type, bytes: finished.size, aborted };
+  }, '/src/export/encode-realtime.ts');
+  expect(result.type).toMatch(/^video\/(mp4|webm)/);
+  expect(result.bytes).toBeGreaterThan(1000);
+  expect(result.aborted).toBe(true);
+});
