@@ -95,7 +95,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Filter per agent + "Wrapped per agent" di akhir story
 - [x] E2E: demo single agent dan demo multi agent diputar sampai akhir tanpa error
 - [x] README.md (Inggris) + README.id.md (Indonesia), screenshot, GIF demo
-- [ ] Cek semua slide di kedua bahasa (teks tidak terpotong)
+- [x] Cek semua slide di kedua bahasa (teks tidak terpotong)
 - [ ] Cek lisensi, `npm publish --dry-run --access public`
 - [ ] Publish (hanya setelah Rakha setuju)
 
