@@ -77,7 +77,7 @@ agents-wrapped/
 Hasil build:
 - `dist/cli.js` dari tsdown
 - `dist/web/` dari `vite build`
-- `files` di package.json hanya berisi `dist/`, README, LICENSE.
+- `files` di package.json berisi `dist/`, kedua README, LICENSE, dan media README. Salinan lisensi dependensi yang dibundel ikut di `dist/web/licenses/`.
 - Package scoped wajib `"publishConfig": { "access": "public" }` supaya bisa dipublish gratis.
 
 ## Lisensi

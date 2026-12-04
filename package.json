@@ -1,6 +1,6 @@
 {
   "name": "@kearakha/agents-wrapped",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A local yearly recap of your AI coding agents.",
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,9 @@
   "files": [
     "dist/",
     "README.md",
-    "LICENSE"
+    "README.id.md",
+    "LICENSE",
+    ".docs/media/"
   ],
   "scripts": {
     "dev": "node web/dev.mjs",
