@@ -39,7 +39,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 - [x] `core/aggregate` untuk semua field `YearStats` non heuristik
 - [x] Normalisasi tools, places, models, languages
-- [ ] `pricing.ts` dengan tanggal harga
+- [x] `pricing.ts` dengan tanggal harga
 - [ ] CLI flag lengkap, `--json`, `--demo`
 - [ ] Server lokal: 127.0.0.1, port acak, token, `/api/done`, idle timeout
 - [ ] Test: aggregator dengan fixture menghasilkan angka yang diharapkan

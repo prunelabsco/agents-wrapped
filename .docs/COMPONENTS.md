@@ -53,6 +53,14 @@ Flag:
 | `pricing.ts` | Tabel harga per model **dengan tanggal**. Hasil selalu berlabel perkiraan. |
 | `heuristics/*.ts` | Persona, Dev Age, Agent Twin, use case, top %, Time Machine, Trading Cards |
 
+### Estimasi nilai API
+
+`pricing.ts` memakai tarif standar token teks dalam USD yang diverifikasi 4 Desember 2026. Estimasi dihitung per event `usage`, dengan ambang konteks yang berlaku untuk seluruh request. Pakai cache write 5 menit untuk Claude dan 30 menit untuk GPT-6.2 karena event menyimpan hitungan token tanpa durasi retensi. Biaya penyimpanan cache dan biaya tool di luar estimasi. `valueUsd` kosong jika pemakaian token tidak tersedia atau ada tarif yang tidak diketahui.
+
+- [Claude Platform pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+- [OpenAI GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [GPT-5.2-Codex](https://developers.openai.com/api/docs/models/gpt-5.2-codex), [GPT-5.1-Codex](https://developers.openai.com/api/docs/models/gpt-5.1-codex), dan [panduan token reasoning](https://developers.openai.com/api/docs/guides/reasoning)
+- [Gemini Developer API pricing](https://aistudio.google.com/docs/pricing)
+
 ### Heuristik
 
 Semua heuristik: fungsi murni (input stats, output hasil), deterministik, punya unit test, dan bobotnya ditaruh di satu objek konstanta supaya mudah disetel.

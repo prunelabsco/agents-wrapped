@@ -5,6 +5,7 @@ import { aggregateYear } from '../src/core/aggregate.ts';
 import { normalizeModel } from '../src/core/normalize/models.ts';
 import { normalizePlace } from '../src/core/normalize/places.ts';
 import { normalizeTool } from '../src/core/normalize/tools.ts';
+import { estimateUsageUsd } from '../src/core/pricing.ts';
 import type { NormalizedEvent } from '../src/shared/schema.ts';
 
 const range = { year: 2026, timeZone: 'Asia/Jakarta' };
@@ -46,11 +47,13 @@ it('aggregates the synthetic Claude transcript and daily fallback', async () => 
     languages: [{ key: 'typescript', label: 'TypeScript', count: 1 }],
     places: [{ key: 'terminal', label: 'Terminal', count: 5 }],
     models: [
-      { key: 'claude-haiku', label: 'Haiku', count: 2 },
-      { key: 'claude-sonnet', label: 'Sonnet', count: 2 },
-      { key: 'claude-opus', label: 'Opus', count: 1 },
+      { key: 'claude-haiku-4-5', label: 'Haiku 4.5', count: 2 },
+      { key: 'claude-sonnet-4-6', label: 'Sonnet 4.6', count: 2 },
+      { key: 'claude-opus-4-8', label: 'Opus 4.8', count: 1 },
     ],
   });
+  expect(combined.valueUsd?.pricingDate).toBe('2026-12-04');
+  expect(combined.valueUsd?.amount).toBeCloseTo(0.00046885, 10);
   expect(combined.hours).toBeCloseTo(5 / 60);
   expect(combined.calendar).toHaveLength(365);
   expect(combined.calendar[3]).toBe(12);
@@ -218,4 +221,71 @@ it('maps documented entrypoints, tool aliases and versioned model families', () 
     label: 'Gemini 2.5 Flash Preview',
     family: 'gemini',
   });
+});
+
+it('prices cached tokens and reasoning using the request context tier', () => {
+  const usage = {
+    input: 150_000,
+    output: 1_000,
+    cacheRead: 50_000,
+    cacheWrite: 0,
+    reasoning: 600,
+  };
+  expect(estimateUsageUsd('gemini-3.1-pro-preview', usage)).toBeCloseTo(
+    0.322,
+    8,
+  );
+  expect(
+    estimateUsageUsd('gemini-3.1-pro-preview', { ...usage, cacheRead: 50_001 }),
+  ).toBeCloseTo(0.6380004, 8);
+  expect(estimateUsageUsd('gpt-5.2-codex-2025-12-11', usage)).toBeCloseTo(
+    0.28525,
+    8,
+  );
+  expect(
+    estimateUsageUsd('gpt-5.2-codex', { ...usage, cacheWrite: 1 }),
+  ).toBeUndefined();
+});
+
+it('keeps estimates for fully priced agents when combined usage includes an unknown model', () => {
+  const base = {
+    sessionId: 'priced',
+    ts: '2026-01-01T00:00:00Z',
+    kind: 'usage',
+    usage: {
+      input: 1_000,
+      output: 1_000,
+      cacheRead: 1_000,
+      cacheWrite: 1_000,
+      reasoning: 0,
+    },
+  } as const;
+  const claude = {
+    ...base,
+    agent: 'claude',
+    model: 'claude-opus-4-8',
+  } as const;
+  const gemini = {
+    ...base,
+    agent: 'gemini',
+    model: 'gemini-3.1-flash-lite',
+    usage: { ...base.usage, cacheWrite: 0 },
+  } as const;
+  const totals = aggregateYear([claude, gemini], range);
+  expect(totals.combined.valueUsd?.amount).toBeCloseTo(0.038525, 8);
+  const { combined, perAgent } = aggregateYear(
+    [claude, { ...base, agent: 'codex', model: 'Unlisted-Model' }],
+    range,
+  );
+  expect(perAgent.claude?.valueUsd).toEqual({
+    amount: 0.03675,
+    pricingDate: '2026-12-04',
+  });
+  expect(perAgent.codex?.valueUsd).toBeUndefined();
+  expect(combined.valueUsd).toBeUndefined();
+  expect(combined.tokens.input).toBe(2_000);
+  expect(
+    aggregateYear([{ ...base, agent: 'codex' }], range).combined.valueUsd,
+  ).toBeUndefined();
+  expect(aggregateYear([], range).combined.valueUsd).toBeUndefined();
 });

@@ -10,12 +10,13 @@ import { normalizeLanguage } from './normalize/languages.ts';
 import { normalizeModel } from './normalize/models.ts';
 import { normalizePlace } from './normalize/places.ts';
 import { normalizeTool } from './normalize/tools.ts';
+import { estimateUsageUsd, pricingDate } from './pricing.ts';
 import { collectSessions } from './sessions.ts';
 import { weekdayIndex, yearCalendar } from './time.ts';
 
 type ActivityStats = Omit<
   YearStats,
-  'useCases' | 'valueUsd' | 'months' | 'persona' | 'devAge' | 'twin' | 'cards'
+  'useCases' | 'months' | 'persona' | 'devAge' | 'twin' | 'cards'
 >;
 
 interface TimedEvent {
@@ -99,6 +100,8 @@ function summarize(
   const skills: Rankings = new Map();
   const projects: Rankings = new Map();
   const places: Rankings = new Map();
+  let amount = 0;
+  let fullyPriced = true;
 
   for (const { event, timestamp, date, hour } of activity) {
     daily.set(date, (daily.get(date) ?? 0) + 1);
@@ -132,6 +135,9 @@ function summarize(
       for (const key of Object.keys(stats.tokens) as (keyof TokenUsage)[]) {
         stats.tokens[key] += event.usage[key];
       }
+      const estimate = estimateUsageUsd(event.model, event.usage);
+      if (estimate === undefined) fullyPriced = false;
+      else amount += estimate;
     }
   }
 
@@ -170,6 +176,7 @@ function summarize(
   }
 
   stats.activeDays = daily.size;
+  if (fullyPriced && amount > 0) stats.valueUsd = { amount, pricingDate };
   stats.models = ranked(models);
   stats.tools = ranked(tools);
   stats.toolCategories = ranked(toolCategories);

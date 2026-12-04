@@ -26,10 +26,10 @@ type EventKind =
 
 interface TokenUsage {
   input: number;       // token input biasa (tanpa cache)
-  output: number;
+  output: number;      // semua token output yang ditagih, termasuk reasoning
   cacheRead: number;   // token yang diambil dari cache
   cacheWrite: number;  // token yang ditulis ke cache
-  reasoning: number;   // token "berpikir" (Codex reasoning, Gemini thoughts)
+  reasoning: number;   // subset output (Codex reasoning, Gemini thoughts)
 }
 
 interface NormalizedEvent {
@@ -192,7 +192,7 @@ interface YearStats {
 
 **Pemetaan**
 - `originator` ke Coding Place (`codex-tui`/`codex_cli_rs`/`codex_exec` = terminal, `Codex Desktop` = desktop, nama IDE = vscode/jetbrains).
-- Token: hitung selisih dari `total_token_usage` kumulatif. Lewati event yang identik dengan sebelumnya. `cached_input_tokens` ke `cacheRead`, `reasoning_output_tokens` ke `reasoning`.
+- Token: hitung selisih dari `total_token_usage` kumulatif. Lewati event yang identik dengan sebelumnya. `cached_input_tokens` ke `cacheRead` dan kurangi dari `input`. `reasoning_output_tokens` ke `reasoning` dan sudah termasuk `output`.
 - File dari `apply_patch`: ambil path dari header patch.
 
 **Catatan**
@@ -210,7 +210,7 @@ interface YearStats {
 
 **Pemetaan**
 - `tokens.cached` termasuk di dalam `input`. Kurangi: `input = input - cached`, `cacheRead = cached`.
-- `thoughts` ke `reasoning`.
+- `thoughts` ke `reasoning`. Tambahkan ke `output` jika output mentah hanya berisi token jawaban.
 - Nama project: folder hanya berupa hash path. Coba cocokkan dengan path yang muncul di args tool. Kalau tidak bisa, tampilkan `project #n`.
 - Coding Place: default `terminal`. Kalau ada penanda IDE companion di data, petakan ke `vscode`.
 
