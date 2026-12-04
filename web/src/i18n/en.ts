@@ -3,7 +3,8 @@ export const en = {
   recapLoadError:
     'Could not load the recap. Restart Agents Wrapped and open the new URL.',
   scaffoldStatus: 'claude · scaffold',
-  scaffoldPrompt: '> continue_',
+  scaffoldPrompt: 'continue',
+  completePrompt: 'done',
   previousSlide: 'Previous slide',
   nextSlide: 'Next slide',
 };

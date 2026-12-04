@@ -1,4 +1,3 @@
-import type { Messages } from '../i18n/en.js';
 import { claudeVariantOne } from '../theme/palettes.js';
 
 export const stageWidth = 1080;
@@ -82,8 +81,8 @@ export function createRenderer(canvas: StageCanvas) {
   };
 }
 
-export function drawScaffold(context: SceneContext, messages: Messages) {
-  const { colors, text, glow } = claudeVariantOne;
+export function drawScaffold(context: SceneContext) {
+  const { colors, glow } = claudeVariantOne;
   const background = context.createLinearGradient(0, 0, 0, stageHeight);
   background.addColorStop(0, colors[1]);
   background.addColorStop(0.23, `${colors[1]}00`);
@@ -104,28 +103,4 @@ export function drawScaffold(context: SceneContext, messages: Messages) {
   edgeGlow.addColorStop(1, `${glow}00`);
   context.fillStyle = edgeGlow;
   context.fillRect(0, 0, stageWidth, stageHeight);
-
-  const inset = 42;
-  const width = stageWidth - 2 * inset;
-  const statusY = 42;
-  const promptY = stageHeight - 164;
-
-  context.fillStyle = colors[0];
-  context.strokeStyle = colors[1];
-  context.lineWidth = 2;
-  context.beginPath();
-  context.roundRect(inset, statusY, width, 92, 24);
-  context.roundRect(inset, promptY, width, 116, 28);
-  context.fill();
-  context.stroke();
-
-  context.fillStyle = text;
-  context.beginPath();
-  context.arc(79, statusY + 46, 8, 0, Math.PI * 2);
-  context.fill();
-  context.font = `${stageFont}, ui-monospace, monospace`;
-  context.textBaseline = 'middle';
-  context.fillStyle = colors[4];
-  context.fillText(messages.scaffoldStatus, 106, statusY + 46, width - 102);
-  context.fillText(messages.scaffoldPrompt, 78, promptY + 58, width - 72);
 }

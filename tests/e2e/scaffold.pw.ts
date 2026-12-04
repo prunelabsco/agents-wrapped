@@ -34,13 +34,13 @@ test('opens both scaffold languages without browser errors', async ({
     )
     .toBe(true);
   await expect(canvas).toHaveAccessibleName(
-    `${id.scaffoldStatus}. ${id.scaffoldPrompt}`,
+    `${id.scaffoldStatus}. ${id.completePrompt}`,
   );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   await page.goto('/?demo&lang=en');
   await expect(canvas).toHaveAccessibleName(
-    `${en.scaffoldStatus}. ${en.scaffoldPrompt}`,
+    `${en.scaffoldStatus}. ${en.completePrompt}`,
   );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
@@ -97,6 +97,110 @@ test('renders the same frame when seeking on either canvas type', async ({
   expect(frames[0]).toEqual(frames[1]);
 });
 
+test('draws localized status, progress, and a time-driven prompt on the export canvas', async ({
+  page,
+}) => {
+  await page.goto('/?demo');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const results = await page.evaluate(
+    async ({ chromeUrl, rendererUrl, locales }) => {
+      const { drawStoryFrame } = await import(chromeUrl);
+      const { createRenderer, stageFont, stageWidth, stageHeight } =
+        await import(rendererUrl);
+      const canvas = new OffscreenCanvas(stageWidth, stageHeight);
+      const renderer = createRenderer(canvas);
+      const context = canvas.getContext('2d');
+      if (!renderer || !context)
+        throw new Error('Could not create an export canvas');
+
+      const labels: string[] = [];
+      const fillText = context.fillText.bind(context);
+      context.fillText = (label, x, y, width) => {
+        labels.push(label);
+        fillText(label, x, y, width);
+      };
+      const accent = (x: number, y: number) =>
+        context.getImageData(x, y, 1, 1).data[0] === 240;
+
+      try {
+        return locales.map(({ locale, messages }) => {
+          const format = new Intl.NumberFormat(locale);
+          context.font = `${stageFont}, ui-monospace, monospace`;
+          const cursorX = Math.floor(
+            128 + context.measureText(messages.scaffoldPrompt).width,
+          );
+          const segmentX = Math.ceil(
+            702 + (280 - context.measureText('1/2').width) / 2,
+          );
+          function frame(
+            time: number,
+            position: number,
+            reducedMotion = false,
+          ) {
+            labels.length = 0;
+            renderer.renderFrame(
+              time,
+              (scene: OffscreenCanvasRenderingContext2D) => {
+                drawStoryFrame(scene, time, {
+                  draw: () => {},
+                  status: messages.scaffoldStatus,
+                  prompt:
+                    position === 1
+                      ? messages.scaffoldPrompt
+                      : messages.completePrompt,
+                  position,
+                  total: 2,
+                  format,
+                  reducedMotion,
+                });
+              },
+            );
+            return {
+              labels: [...labels],
+              nextSegment: accent(segmentX, 88),
+              cursor: accent(cursorX, 1814),
+            };
+          }
+          return {
+            first: frame(125, 1),
+            hidden: frame(750, 1).cursor,
+            again: frame(125, 1).cursor,
+            reduced: frame(750, 1, true).cursor,
+            last: frame(125, 2),
+          };
+        });
+      } finally {
+        renderer.dispose();
+      }
+    },
+    {
+      chromeUrl: '/src/stage/scene/bar.ts',
+      rendererUrl: '/src/stage/renderer.ts',
+      locales: [
+        { locale: 'en', messages: en },
+        { locale: 'id', messages: id },
+      ],
+    },
+  );
+
+  for (const [index, messages] of [en, id].entries()) {
+    expect(results[index]).toMatchObject({
+      first: {
+        labels: [messages.scaffoldStatus, '1/2', '>', messages.scaffoldPrompt],
+        nextSegment: false,
+        cursor: true,
+      },
+      hidden: false,
+      again: true,
+      reduced: true,
+      last: {
+        labels: [messages.scaffoldStatus, '2/2', '>', messages.completePrompt],
+        nextSegment: true,
+      },
+    });
+  }
+});
+
 test('navigates and pauses the stage through its overlay and keyboard', async ({
   page,
 }) => {
@@ -129,6 +233,7 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
             (a11y) => ({
               id: a11y,
               a11y,
+              status: a11y,
               draw: (context: CanvasRenderingContext2D, time: number) => {
                 context.fillStyle = `rgb(${Math.floor(time / 8) % 256}, 0, 0)`;
                 context.fillRect(0, 0, 1080, 1920);

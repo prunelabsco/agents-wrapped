@@ -11,8 +11,9 @@ export function App({ messages }: { messages: Messages }) {
         slides={[
           {
             id: 'scaffold',
-            a11y: `${messages.scaffoldStatus}. ${messages.scaffoldPrompt}`,
-            draw: (context) => drawScaffold(context, messages),
+            a11y: `${messages.scaffoldStatus}. ${messages.completePrompt}`,
+            status: messages.scaffoldStatus,
+            draw: drawScaffold,
           },
         ]}
       />

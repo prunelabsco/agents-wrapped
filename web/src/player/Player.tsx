@@ -29,8 +29,8 @@ export function Player({
       messages={messages}
       slide={slide}
       paused={paused || held}
-      canGoPrevious={activeIndex > 0}
-      canGoNext={activeIndex < last}
+      position={activeIndex + 1}
+      total={slides.length}
       controls={{
         move,
         hold: setHeld,

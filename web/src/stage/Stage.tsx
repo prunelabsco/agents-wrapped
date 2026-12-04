@@ -3,6 +3,7 @@ import styles from '../app/App.module.css';
 import type { Messages } from '../i18n/en';
 import { bindGestures } from '../player/gestures';
 import { A11yLayer } from './A11yLayer';
+import { drawStoryFrame } from './scene/bar';
 import {
   createRenderer,
   stageFont,
@@ -14,6 +15,7 @@ import {
 export interface StageSlide {
   id: string;
   a11y: string;
+  status: string;
   draw: (context: SceneContext, time: number) => void;
 }
 
@@ -21,20 +23,29 @@ export function Stage({
   messages,
   slide,
   paused,
-  canGoPrevious,
-  canGoNext,
+  position,
+  total,
   controls,
 }: {
   messages: Messages;
   slide: StageSlide;
   paused: boolean;
-  canGoPrevious: boolean;
-  canGoNext: boolean;
+  position: number;
+  total: number;
   controls: Parameters<typeof bindGestures>[1];
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const readFrame = useEffectEvent(() => ({ slide, paused }));
+  const canGoPrevious = position > 1;
+  const canGoNext = position < total;
+  const prompt = canGoNext ? messages.scaffoldPrompt : messages.completePrompt;
+  const readFrame = useEffectEvent(() => ({
+    slide,
+    paused,
+    position,
+    total,
+    prompt,
+  }));
   const move = useEffectEvent(controls.move);
   const hold = useEffectEvent(controls.hold);
   const togglePause = useEffectEvent(controls.togglePause);
@@ -51,12 +62,17 @@ export function Stage({
     if (!renderer) return;
 
     void document.fonts.load(stageFont).catch(() => undefined);
+    const format = new Intl.NumberFormat(
+      document.documentElement.lang || 'en',
+      { useGrouping: false },
+    );
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let slideId: string | undefined;
     let elapsed = 0;
     let previous: number | undefined;
 
     const tick = (now: number) => {
-      const { slide: active, paused } = readFrame();
+      const { slide: active, paused, position, total, prompt } = readFrame();
       if (active.id !== slideId) {
         slideId = active.id;
         elapsed = 0;
@@ -65,7 +81,17 @@ export function Stage({
       if (!paused && previous !== undefined) elapsed += now - previous;
       previous = paused ? undefined : now;
       renderer.resize(target.clientWidth, window.devicePixelRatio);
-      renderer.renderFrame(elapsed, active.draw);
+      renderer.renderFrame(elapsed, (context, time) => {
+        drawStoryFrame(context, time, {
+          draw: active.draw,
+          status: active.status,
+          prompt,
+          position,
+          total,
+          format,
+          reducedMotion: reducedMotion.matches,
+        });
+      });
       frame = requestAnimationFrame(tick);
     };
     let frame = requestAnimationFrame(tick);
