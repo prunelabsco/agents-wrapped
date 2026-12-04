@@ -77,7 +77,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 ## Fase 6: Musik, reaktif, export
 
-- [ ] Musik generatif WebAudio, energy + cue per slide
+- [x] Musik generatif WebAudio, energy + cue per slide
 - [ ] AnalyserNode → uniform `energy` shader, kilatan saat impact
 - [ ] Export worker: render offline frame per frame (OffscreenCanvas)
 - [ ] Encode MP4 via WebCodecs + mediabunny, audio via OfflineAudioContext

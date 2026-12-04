@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { createLiveMusic } from '../audio/music';
 import styles from '../app/App.module.css';
 import { downloadSummaryPng, downloadTradingCardPng } from '../export/png';
 import { hasProjects } from '../slides/core/Projects';
@@ -55,6 +56,31 @@ export function Stage({
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef<{ x: number; y: number }>(null);
   const isCard = slide.id === 'trading-cards';
+  const music = useRef<ReturnType<typeof createLiveMusic>>(null);
+  const [sound, setSound] = useState(false);
+  const [soundError, setSoundError] = useState(false);
+  useEffect(() => () => music.current?.stop(), []);
+
+  async function toggleSound() {
+    if (sound) {
+      music.current?.stop();
+      music.current = null;
+      setSound(false);
+      return;
+    }
+    setSoundError(false);
+    try {
+      const playback = createLiveMusic();
+      music.current = playback;
+      await playback.start();
+      setSound(true);
+    } catch {
+      music.current?.stop();
+      music.current = null;
+      setSoundError(true);
+    }
+  }
+
   const [downloadState, setDownloadState] = useState<
     'idle' | 'pending' | 'error'
   >('idle');
@@ -179,6 +205,13 @@ export function Stage({
       }
       previous = paused ? undefined : now;
       previousSpeed = speed;
+      music.current?.sync(
+        active,
+        slideProps.data.recap?.year ?? 0,
+        elapsed,
+        speed,
+        paused,
+      );
       renderer.resize(target.clientWidth, window.devicePixelRatio);
       const reduce = reducedMotion.matches;
       renderer.renderFrame(
@@ -269,6 +302,20 @@ export function Stage({
         >
           {messages.targetLanguage}
         </button>
+        <button
+          type="button"
+          className={styles.viewerButton}
+          aria-pressed={sound}
+          aria-label={messages.sound}
+          onClick={() => void toggleSound()}
+        >
+          {sound ? messages.soundOn : messages.soundOff}
+        </button>
+        {soundError ? (
+          <p role="alert" className={styles.soundError}>
+            {messages.soundError}
+          </p>
+        ) : null}
         {hasProjects(slideProps.data) ? (
           <button
             type="button"
