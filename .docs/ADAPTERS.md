@@ -205,7 +205,7 @@ interface YearStats {
 
 **Lokasi**
 - `~/.gemini/tmp/<project_hash>/chats/session-*.json` (versi lama, satu dokumen JSON) atau `session-*.jsonl` (versi baru).
-- Parser: coba `JSON.parse` seluruh file dulu, kalau gagal baca per baris.
+- Parser: `.json` dibaca per entri dalam array `messages`. `.jsonl` dibaca per baris. Fixture mencakup metadata sesi terpisah dan marker IDE.
 
 **Bentuk data**
 - Daftar pesan dengan `type` (`user` | `gemini` | lainnya), `timestamp`, `id`.
