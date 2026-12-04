@@ -1665,6 +1665,7 @@ test('renders all observed coding interfaces and skips empty or zero counts', as
   );
   const blank: WrappedData['combined'] = {
     ...demo.combined,
+    cards: [],
     firstPrompt: undefined,
     activeDays: 0,
     sessions: 0,
