@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { scan } from '../../src/cli/scan.ts';
 import type { WrappedData } from '../../src/shared/schema.ts';
@@ -183,7 +184,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/16']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/17']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -195,7 +196,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/16']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/17']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -211,6 +212,8 @@ test('opens Cover and Intro in both languages without browser errors', async ({
     await demoStage.press('ArrowRight');
   }
   await expect(canvas).toHaveAccessibleName(/^Estimated API value/);
+  await demoStage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(/^Summary\. 2026/);
   await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
 
   const recap = await loadDemoRecap();
@@ -904,6 +907,7 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
+    sessions: 0,
     calendar: Array<number>(365).fill(0),
     hours: 0,
     promptWords: 0,
@@ -971,6 +975,7 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
+    sessions: 0,
     hours: 0,
     promptWords: 0,
     skills: [],
@@ -1058,6 +1063,8 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
     'Chat Claude.ai. Percakapan: 2. Pesan: 2',
   );
   await drawn(id.chatMessages);
+  await page.getByRole('group', { name: id.title }).press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(/^Rekap.*Model Alpha: 3\.200/);
   await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
   await labels.dispose();
 
@@ -1089,6 +1096,7 @@ test('renders skills, tool calls, prompt categories, and language references in 
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
+    sessions: 0,
     hours: 0,
     promptWords: 0,
     hourHistogram: Array<number>(24).fill(0),
@@ -1225,6 +1233,7 @@ test('shows activity and token estimates in registry order in both languages', a
     ...demo.combined,
     firstPrompt: undefined,
     activeDays: 0,
+    sessions: 0,
     calendar: Array<number>(366).fill(0),
     hours: 0,
     promptWords: 0,
@@ -1300,8 +1309,9 @@ test('shows activity and token estimates in registry order in both languages', a
       const { slideRegistry } = await import(registryUrl);
       const { getPalette } = await import(paletteUrl);
       const { id } = await import(i18nUrl);
+      const slideIds = ['clock', 'big-day', 'receipts', 'value', 'top-percent'];
       return slideRegistry
-        .slice(-5)
+        .filter(({ id }: { id: string }) => slideIds.includes(id))
         .map((slide: (typeof slideRegistry)[number], index: number) => {
           const context = new OffscreenCanvas(1080, 1920).getContext('2d')!;
           const palette = getPalette('claude', slide.paletteVariant);
@@ -1383,4 +1393,115 @@ test('shows activity and token estimates in registry order in both languages', a
   );
   await expect(next).toBeDisabled();
   expect(errors).toEqual([]);
+});
+
+test('reveals the persona and downloads a localized Summary card', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const demo = await loadDemoRecap();
+  const combined: WrappedData['combined'] = {
+    ...demo.combined,
+    firstPrompt: undefined,
+    activeDays: 32,
+    hourHistogram: Array<number>(24).fill(0),
+    sessions: 1234,
+    hours: 2.5,
+    promptWords: 0,
+    models: [10, 8, 6, 4].map((count, index) => ({
+      key: `model-${index}`,
+      label: `Test Model ${index + 1}`,
+      count,
+    })),
+    projects: [
+      { key: 'private', label: 'Synthetic private project', count: 4 },
+    ],
+    skills: [],
+    tools: [],
+    languages: [],
+    useCases: [],
+    bigDay: undefined,
+    tokens: emptyTokenUsage,
+    valueUsd: undefined,
+    persona: { code: 'BOLD' },
+    devAge: { age: 35, reason: 'Fixture' },
+  };
+  await page.route('**/api/data?t=persona', (route) =>
+    route.fulfill({ json: { ...demo, combined } }),
+  );
+  await page.goto('/?t=persona&lang=en');
+  const stage = page.getByRole('group', { name: en.title });
+  const canvas = page.getByRole('img');
+  const calls = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
+    const liveText = new Set<string>();
+    const exportedText: string[] = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, width) {
+      if (this.canvas === element) liveText.add(text);
+      if (!this.canvas.isConnected && this.canvas.width === 1080)
+        exportedText.push(text);
+      fillText.call(this, text, x, y, width);
+    };
+    return { liveText, exportedText };
+  });
+
+  for (let index = 0; index < 7; index++) await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(en.personaTeaseTitle);
+  await expect(
+    page.getByRole('button', { name: en.summaryDownload }),
+  ).toHaveCount(0);
+  await stage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName('Your coding persona. BOLD');
+  await expect
+    .poll(() => calls.evaluate(({ liveText }) => liveText.has('BOLD')))
+    .toBe(true);
+  await stage.press('ArrowRight');
+
+  for (const [messages, heading, sessions] of [
+    [en, 'Summary 2026', 'Sessions: 1,234'],
+    [id, 'Rekap 2026', 'Sesi: 1.234'],
+  ] as const) {
+    const name = await canvas.getAttribute('aria-label');
+    expect(name).toContain(sessions);
+    expect(name).toContain('Test Model 3: 6');
+    expect(name).not.toContain('Test Model 4');
+    expect(name).not.toContain('Synthetic private project');
+    expect(name).toContain(`${messages.summaryDevAge}: 35`);
+    await expect(
+      page.getByRole('button', { name: messages.nextSlide }),
+    ).toBeDisabled();
+
+    await calls.evaluate(({ exportedText }) => {
+      exportedText.length = 0;
+    });
+    const downloadPromise = page.waitForEvent('download');
+    await page
+      .getByRole('button', { name: messages.summaryDownload })
+      .press('Enter');
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe(
+      'agents-wrapped-2026-claude-summary.png',
+    );
+    const bytes = await readFile(await download.path());
+    expect(bytes.subarray(0, 8)).toEqual(
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    );
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([
+      1080, 1920,
+    ]);
+    const exported = await calls.evaluate(({ exportedText }) => exportedText);
+    expect(exported).toEqual(
+      expect.arrayContaining([
+        heading,
+        'BOLD',
+        'Test Model 3',
+        'npx @kearakha/agents-wrapped',
+      ]),
+    );
+    expect(exported).not.toContain('Test Model 4');
+    expect(exported).not.toContain('Synthetic private project');
+    if (messages === en)
+      await page.getByRole('button', { name: en.switchLanguage }).tap();
+  }
 });

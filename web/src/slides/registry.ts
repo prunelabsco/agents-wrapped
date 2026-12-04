@@ -26,6 +26,9 @@ import { bigDaySlide } from './core/BigDay';
 import { receiptsSlide } from './core/Receipts';
 import { valueSlide } from './core/Value';
 import { topPercentSlide } from './core/TopPercent';
+import { personaTeaseSlide } from './core/PersonaTease';
+import { personaSlide } from './core/Persona';
+import { summarySlide } from './core/Summary';
 
 export interface ViewData {
   recap: WrappedData | null;
@@ -85,6 +88,9 @@ export const slideRegistry = [
   receiptsSlide,
   valueSlide,
   topPercentSlide,
+  personaTeaseSlide,
+  personaSlide,
+  summarySlide,
 ] as const;
 
 export function selectSlides(slides: readonly SlideDef[], data: ViewData) {

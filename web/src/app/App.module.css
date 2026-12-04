@@ -148,3 +148,22 @@
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
+
+.summaryDownload {
+  position: absolute;
+  inset-inline: 4%;
+  inset-block-start: 84%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.summaryDownload [role='alert'] {
+  color: var(--ink);
+  background: var(--bg);
+  text-align: center;
+  font:
+    500 0.75rem 'Archivo Variable',
+    sans-serif;
+}

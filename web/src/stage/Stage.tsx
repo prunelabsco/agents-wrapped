@@ -1,5 +1,7 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import styles from '../app/App.module.css';
+import { downloadSummaryPng } from '../export/png';
+import { summarySlide } from '../slides/core/Summary';
 import type { Messages } from '../i18n/en';
 import { SpeedControl, type PlaybackSpeed } from '../player/SpeedControl';
 import { bindGestures } from '../player/gestures';
@@ -48,6 +50,20 @@ export function Stage({
   } = slideProps;
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [downloadState, setDownloadState] = useState<
+    'idle' | 'pending' | 'error'
+  >('idle');
+
+  async function download() {
+    setDownloadState('pending');
+    try {
+      await downloadSummaryPng(slideProps, palette);
+      setDownloadState('idle');
+    } catch {
+      setDownloadState('error');
+    }
+  }
+
   const canGoPrevious = position > 1;
   const canGoNext = position < total;
   const prompt = canGoNext ? messages.continuePrompt : messages.completePrompt;
@@ -218,6 +234,23 @@ export function Stage({
           {messages.targetLanguage}
         </button>
       </div>
+      {slide.id === summarySlide.id ? (
+        <div className={styles.summaryDownload}>
+          <button
+            type="button"
+            className={styles.languageToggle}
+            disabled={downloadState === 'pending'}
+            onClick={() => void download()}
+          >
+            {downloadState === 'pending'
+              ? messages.summaryDownloading
+              : messages.summaryDownload}
+          </button>
+          {downloadState === 'error' ? (
+            <p role="alert">{messages.summaryDownloadError}</p>
+          ) : null}
+        </div>
+      ) : null}
       <A11yLayer text={a11y} className={styles.visuallyHidden} />
     </div>
   );

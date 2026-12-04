@@ -61,6 +61,7 @@ declare module 'react/jsx-runtime' {
         tabIndex?: number;
         'aria-label'?: string;
         'aria-disabled'?: boolean;
+        disabled?: boolean;
       };
       label: {
         key?: string | number;
@@ -77,6 +78,7 @@ declare module 'react/jsx-runtime' {
       p: {
         className?: string;
         children?: string;
+        role?: 'alert';
         'aria-live'?: 'polite';
         'aria-atomic'?: boolean;
       };
