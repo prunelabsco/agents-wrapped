@@ -184,7 +184,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/17']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/19']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -196,7 +196,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/17']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/19']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -208,10 +208,14 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoStage = page.getByRole('group', { name: en.title });
   await demoStage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(en.introTitle);
-  for (let position = 2; position < 16; position++) {
+  for (let position = 2; position < 12; position++) {
     await demoStage.press('ArrowRight');
   }
-  await expect(canvas).toHaveAccessibleName(/^Estimated API value/);
+  await expect(canvas).toHaveAccessibleName('Prompt categories. Testing: 1');
+  for (let position = 12; position < 18; position++) {
+    await demoStage.press('ArrowRight');
+  }
+  await expect(canvas).toHaveAccessibleName(/^Estimated ranking\. Top 100%/);
   await demoStage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(/^Summary\. 2026/);
   await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
@@ -904,6 +908,7 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
     ...recap.combined,
     bigDay: undefined,
     valueUsd: undefined,
+    topPercent: undefined,
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
@@ -972,6 +977,7 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
     ...recap.combined,
     bigDay: undefined,
     valueUsd: undefined,
+    topPercent: undefined,
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
@@ -1093,6 +1099,7 @@ test('renders skills, tool calls, prompt categories, and language references in 
     ...recap.combined,
     bigDay: undefined,
     valueUsd: undefined,
+    topPercent: undefined,
     tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
@@ -1288,14 +1295,14 @@ test('shows activity and token estimates in registry order in both languages', a
             /^Busiest day\. February 29, 2024\. 1,250 events$/,
             /Of which reasoning: 250.*Total tokens: 10,000$/,
             /Estimated API value\. < USD\s0\.01\. API rates as of December 4, 2026$/,
-            /^Estimated ranking\. Top 5%\. Based on a static usage benchmark$/,
+            /^Estimated ranking\. Top 5%\. Based on a synthetic active-days benchmark$/,
           ]
         : [
             /^Aktivitas per jam\. Aktivitas tertinggi pukul 00[.:]00 dan 23[.:]00$/,
             /^Hari tersibuk\. 29 Februari 2024\. 1\.250 aktivitas$/,
             /Termasuk penalaran: 250.*Total token: 10\.000$/,
             /Perkiraan nilai API\. < USD\s0,01\. Tarif API per 4 Desember 2026$/,
-            /^Perkiraan peringkat\. Top 5%\. Berdasarkan tolok ukur penggunaan statis$/,
+            /^Perkiraan peringkat\. Top 5%\. Berdasarkan tolok ukur sintetis hari aktif$/,
           ];
     for (const name of names) {
       await next.tap();
@@ -1424,7 +1431,8 @@ test('reveals the persona and downloads a localized Summary card', async ({
     bigDay: undefined,
     tokens: emptyTokenUsage,
     valueUsd: undefined,
-    persona: { code: 'BOLD' },
+    topPercent: undefined,
+    persona: { code: 'BDOQ' },
     devAge: { age: 35, reason: 'Fixture' },
   };
   await page.route('**/api/data?t=persona', (route) =>
@@ -1452,9 +1460,16 @@ test('reveals the persona and downloads a localized Summary card', async ({
     page.getByRole('button', { name: en.summaryDownload }),
   ).toHaveCount(0);
   await stage.press('ArrowRight');
-  await expect(canvas).toHaveAccessibleName('Your coding persona. BOLD');
+  await expect(canvas).toHaveAccessibleName(
+    'Your coding persona. BDOQ. The Night Launch Lead',
+  );
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(canvas).toHaveAccessibleName(
+    'Persona ngodingmu. BDOQ. Kapten Rilis Malam',
+  );
+  await page.getByRole('button', { name: id.switchLanguage }).tap();
   await expect
-    .poll(() => calls.evaluate(({ liveText }) => liveText.has('BOLD')))
+    .poll(() => calls.evaluate(({ liveText }) => liveText.has('BDOQ')))
     .toBe(true);
   await stage.press('ArrowRight');
 
@@ -1494,7 +1509,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(exported).toEqual(
       expect.arrayContaining([
         heading,
-        'BOLD',
+        'BDOQ',
         'Test Model 3',
         'npx @kearakha/agents-wrapped',
       ]),

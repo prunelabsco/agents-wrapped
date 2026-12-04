@@ -6,6 +6,8 @@ import type {
   YearRange,
   YearStats,
 } from '../shared/schema.ts';
+import { inferPersona } from './heuristics/persona.ts';
+import { classifyUseCase } from './heuristics/use-cases.ts';
 import { normalizeLanguage } from './normalize/languages.ts';
 import { normalizeModel } from './normalize/models.ts';
 import { normalizePlace } from './normalize/places.ts';
@@ -16,7 +18,7 @@ import { weekdayIndex, yearCalendar } from './time.ts';
 
 type ActivityStats = Omit<
   YearStats,
-  'useCases' | 'months' | 'persona' | 'devAge' | 'twin' | 'cards'
+  'months' | 'topPercent' | 'devAge' | 'twin' | 'cards'
 >;
 
 interface TimedEvent {
@@ -88,6 +90,7 @@ function summarize(
     tools: [],
     toolCategories: [],
     languages: [],
+    useCases: [],
     skills: [],
     projects: [],
     places: [],
@@ -100,6 +103,9 @@ function summarize(
   const skills: Rankings = new Map();
   const projects: Rankings = new Map();
   const places: Rankings = new Map();
+  const useCases: Rankings = new Map();
+  const promptHours = Array<number>(24).fill(0);
+  let delegated = false;
   let amount = 0;
   let fullyPriced = true;
 
@@ -107,7 +113,14 @@ function summarize(
     daily.set(date, (daily.get(date) ?? 0) + 1);
     stats.hourHistogram[hour] = (stats.hourHistogram[hour] ?? 0) + 1;
 
+    delegated ||= event.isSubagent === true;
+
     if (event.kind === 'user_prompt' && event.text?.trim()) {
+      if (!event.isSubagent) {
+        promptHours[hour] = (promptHours[hour] ?? 0) + 1;
+        const category = classifyUseCase(event.text);
+        if (category) countRank(useCases, category);
+      }
       stats.firstPrompt ??= {
         text: event.text.slice(0, 280).replace(/[\uD800-\uDBFF]$/u, ''),
         ts: new Date(timestamp).toISOString(),
@@ -123,6 +136,9 @@ function summarize(
     if (event.kind === 'tool_call') {
       if (event.toolName) {
         countRank(tools, event.toolName);
+        delegated ||= /^(?:agent|task|spawn_agent)$/iu.test(
+          event.toolName.trim(),
+        );
         countRank(toolCategories, normalizeTool(event.toolName));
         if (event.toolName === 'Skill') countRank(skills, event.toolName);
       }
@@ -184,6 +200,15 @@ function summarize(
   stats.skills = ranked(skills);
   stats.projects = ranked(projects);
   stats.places = ranked(places);
+  stats.useCases = ranked(useCases);
+  const persona = inferPersona({
+    promptHours,
+    toolCategories: stats.toolCategories,
+    delegated,
+    sessionCount: sessions.length,
+    sessionMinutes: durationMs / 60_000,
+  });
+  if (persona) stats.persona = persona;
   return stats;
 }
 

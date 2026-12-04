@@ -2,6 +2,10 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { claudeAdapter } from '../src/adapters/claude/index.ts';
 import { aggregateYear } from '../src/core/aggregate.ts';
+import { personaNames } from '../src/core/heuristics/persona-names.ts';
+import { inferPersona } from '../src/core/heuristics/persona.ts';
+import { estimateTopPercent } from '../src/core/heuristics/top-percent.ts';
+import { classifyUseCase } from '../src/core/heuristics/use-cases.ts';
 import { normalizeModel } from '../src/core/normalize/models.ts';
 import { normalizePlace } from '../src/core/normalize/places.ts';
 import { normalizeTool } from '../src/core/normalize/tools.ts';
@@ -288,4 +292,119 @@ it('keeps estimates for fully priced agents when combined usage includes an unkn
     aggregateYear([{ ...base, agent: 'codex' }], range).combined.valueUsd,
   ).toBeUndefined();
   expect(aggregateYear([], range).combined.valueUsd).toBeUndefined();
+});
+
+it('classifies EN and ID prompts by priority and ignores unrelated words', () => {
+  for (const [text, category] of [
+    ['Fix regression tests', 'test'],
+    ['Rapikan kode di tampilan', 'refactor'],
+    ['Perbarui dokumentasi untuk rilis', 'docs'],
+    ['Rilis migrasi ini', 'deploy'],
+    ['Cek basis data', 'data'],
+    ['Perbaiki tampilan responsif', 'ui'],
+    ['Perbaiki galat', 'bug'],
+    ['Inspect the contest debugger', undefined],
+  ]) {
+    expect(classifyUseCase(text ?? '')).toBe(category);
+  }
+});
+
+it('covers all persona codes and treats the night and duration thresholds as inclusive', () => {
+  const signals = {
+    toolCategories: [],
+    delegated: false,
+    sessionCount: 2,
+    sessionMinutes: 59.9,
+  };
+  expect(inferPersona({ ...signals, promptHours: [] })).toBeUndefined();
+  const codes = [];
+  for (const builder of [false, true]) {
+    for (const delegated of [false, true]) {
+      for (const owl of [false, true]) {
+        for (const deep of [false, true]) {
+          const promptHours = Array<number>(24).fill(0);
+          promptHours[owl ? 22 : 6] = 1;
+          promptHours[21] = 1;
+          const persona = inferPersona({
+            ...signals,
+            promptHours,
+            delegated,
+            toolCategories: [
+              { key: 'read', label: 'read', count: 1 },
+              { key: 'edit', label: 'edit', count: builder ? 2 : 1 },
+            ],
+            sessionMinutes: deep ? 60 : 59.9,
+          });
+          expect(persona?.code).toBe(
+            `${builder ? 'B' : 'E'}${delegated ? 'D' : 'S'}${owl ? 'O' : 'L'}${deep ? 'D' : 'Q'}`,
+          );
+          codes.push(persona?.code);
+        }
+      }
+    }
+  }
+  expect(codes.toSorted()).toEqual(Object.keys(personaNames).toSorted());
+  expect(new Set(Object.values(personaNames)).size).toBe(16);
+});
+
+it('computes the top-percent tier at each boundary and skips partial history', () => {
+  expect(estimateTopPercent(0, false)).toBeUndefined();
+  expect(estimateTopPercent(260, true)).toBeUndefined();
+  for (const [min, max, percent] of [
+    [1, 14, 100],
+    [15, 44, 50],
+    [45, 89, 25],
+    [90, 179, 10],
+    [180, 259, 5],
+    [260, 366, 1],
+  ] as const) {
+    expect(estimateTopPercent(min, false)).toEqual({ percent });
+    expect(estimateTopPercent(max, false)).toEqual({ percent });
+  }
+});
+
+it('derives combined and per-agent heuristics from deduplicated root prompts', () => {
+  const prompt = {
+    agent: 'claude',
+    kind: 'user_prompt',
+    sessionId: 'fixture',
+    ts: '2026-06-01T15:00:00Z',
+    text: 'Fix this test',
+  } as const;
+  const { combined, perAgent } = aggregateYear(
+    [
+      prompt,
+      { ...prompt },
+      { ...prompt, ts: '2026-06-01T15:05:00Z', text: 'Refactor this' },
+      {
+        ...prompt,
+        ts: '2026-06-01T15:06:00Z',
+        isSubagent: true,
+        text: 'Deploy',
+      },
+      { ...prompt, ts: '2025-06-01T15:08:00Z', text: 'Write docs' },
+      { ...prompt, agent: 'codex', text: 'Cek tampilan' },
+      {
+        ...prompt,
+        agent: 'codex',
+        ts: '2026-06-01T15:07:00Z',
+        kind: 'tool_call',
+        toolName: 'Skill',
+      },
+    ],
+    range,
+  );
+  expect(combined.useCases.map(({ key, count }) => [key, count])).toEqual([
+    ['refactor', 1],
+    ['test', 1],
+    ['ui', 1],
+  ]);
+  expect(perAgent.claude?.useCases.map(({ key }) => key)).toEqual([
+    'refactor',
+    'test',
+  ]);
+  expect(perAgent.codex?.useCases.map(({ key }) => key)).toEqual(['ui']);
+  expect(perAgent.claude?.persona).toEqual({ code: 'EDOQ' });
+  expect(combined.persona).toEqual({ code: 'EDOQ' });
+  expect(perAgent.codex?.persona).toBeUndefined();
 });

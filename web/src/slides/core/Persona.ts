@@ -1,3 +1,4 @@
+import { personaNameKey } from '../../../../src/core/heuristics/persona-names';
 import { decode } from '../../fx/decode';
 import { formatSlideStatus } from '../../player/StatusLine';
 import { drawStat } from '../../stage/scene/number';
@@ -15,15 +16,21 @@ export const personaSlide: SlideDef = {
   cue: 'impact',
   when: hasPersona,
   status: (props) => formatSlideStatus(props, props.t('personaTitle')),
-  a11y: ({ data, t }) =>
-    [t('personaTitle'), data.stats?.persona?.code].filter(Boolean).join('. '),
+  a11y: ({ data, t }) => {
+    const code = data.stats?.persona?.code.trim() ?? '';
+    const nameKey = personaNameKey(code);
+    return [t('personaTitle'), code, nameKey && t(nameKey)]
+      .filter(Boolean)
+      .join('. ');
+  },
   draw: (scene, time, { data, t }) => {
     const code = data.stats?.persona?.code.trim();
     if (!code) return;
+    const nameKey = personaNameKey(code);
     drawStat(
       scene,
       decode(code, time, { reducedMotion: scene.reducedMotion }),
-      t('personaTitle'),
+      nameKey ? t(nameKey) : t('personaTitle'),
     );
   },
 };

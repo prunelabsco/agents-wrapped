@@ -1,6 +1,7 @@
 import { readClaudeExport } from '../adapters/claude/chat-export.ts';
 import { adapters } from '../adapters/registry.ts';
 import { aggregateYear } from '../core/aggregate.ts';
+import { estimateTopPercent } from '../core/heuristics/top-percent.ts';
 import {
   wrappedDataSchema,
   type AdapterEnv,
@@ -14,10 +15,10 @@ import {
 
 type ActivityStats = ReturnType<typeof aggregateYear>['combined'];
 
-function toYearStats(activity: ActivityStats): YearStats {
+function toYearStats(activity: ActivityStats, partial: boolean): YearStats {
   return {
     ...activity,
-    useCases: [],
+    topPercent: estimateTopPercent(activity.activeDays, partial),
     months: Array.from({ length: 12 }, (_, index) => ({
       month: index + 1,
       narrative: '',
@@ -90,14 +91,23 @@ export async function scan(
     else diagnostics.partial = true;
     notes.add(message);
   }
-  const env = { ...environment, onDiagnostic };
+  const partialAgents = new Set<AgentId>();
   const selected = adapters.filter(({ id }) => agents.includes(id));
   const sources = demo
     ? []
     : await Promise.all(
         selected.map(async (adapter) => {
+          const env = {
+            ...environment,
+            onDiagnostic(diagnostic: Diagnostic) {
+              if (diagnostic.code !== 'skipped_line')
+                partialAgents.add(adapter.id);
+              onDiagnostic(diagnostic);
+            },
+          };
           const source = await adapter.detect(env, range);
           if (!source) return;
+          if (source.partial) partialAgents.add(adapter.id);
           report(
             `${adapter.displayName}: ${source.fileCount} transcript file(s).`,
           );
@@ -140,9 +150,12 @@ export async function scan(
     year: range.year,
     generatedAt: new Date().toISOString(),
     agents: rankedAgents.map(({ agent }) => ({ agent })),
-    combined: toYearStats(combined),
+    combined: toYearStats(combined, diagnostics.partial),
     perAgent: Object.fromEntries(
-      rankedAgents.map(({ agent, stats }) => [agent, toYearStats(stats)]),
+      rankedAgents.map(({ agent, stats }) => [
+        agent,
+        toYearStats(stats, partialAgents.has(agent)),
+      ]),
     ),
     claudeChat,
     diagnostics,

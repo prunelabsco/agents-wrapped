@@ -65,13 +65,13 @@ Flag:
 
 Semua heuristik: fungsi murni (input stats, output hasil), deterministik, punya unit test, dan bobotnya ditaruh di satu objek konstanta supaya mudah disetel.
 
-- **Persona** (dari claude-wrapped): kode 4 huruf dari 4 sumbu, mis. Builder/Explorer, Solo/Delegator (subagent), Lark/Owl (jam), Quick/Deep (panjang sesi). Daftar 16 nama persona di `heuristics/persona-names.ts`.
+- **Persona** (dari claude-wrapped): kode 4 huruf, minimal dua prompt utama dan satu sesi dari transcript. Builder jika jumlah edit melebihi baca + cari, selain itu Explorer. Delegator jika ada event subagent atau tool delegasi eksplisit, selain itu Solo. Owl jika minimal separuh prompt utama jatuh pukul 22.00–05.59 waktu lokal, selain itu Lark. Deep jika rata-rata sesi transcript minimal 30 menit, selain itu Quick. Peta 16 kode ada di `heuristics/persona-names.ts`. Nama EN/ID ada di i18n.
 - **Dev Age**: rentang 12 sampai 95. Mulai dari 35, lalu sinyal menggeser: jam malam (lebih muda), prompt sangat pendek/slang (lebih muda), sering "tolong/please" dan prompt panjang rapi (lebih tua), pakai tool lama seperti `vim`/`make` di shell (lebih tua), banyak emoji (lebih muda). Clamp ke rentang. Wajib tampil disclaimer "cuma buat seru-seruan, bukan umur aslimu". Sertakan 1 alasan lucu dari sinyal terkuat.
 - **Agent Twin** (Q1 dikunci): kembaran = arketipe developer fiktif, bukan tokoh nyata. Daftar 12 sampai 16 arketipe di `heuristics/twin-archetypes.ts`, masing-masing punya nama lucu, deskripsi 1 kalimat, dan vektor ideal. Cara pilih: vektor gaya kerja (jam, panjang prompt, rasio tool, delegasi) dibandingkan dengan daftar arketipe fiktif pakai cosine similarity.
 - **Time Machine**: 12 `MonthStory` berisi stat utama bulan itu + kalimat naratif dari template berdasarkan perubahan terbesar dibanding bulan sebelumnya (mis. "Bulan ini kamu mulai menyerahkan refactor ke agent").
 - **Trading Cards**: satu kartu per agent dan per model teratas (maks 6). Rarity: Common/Rare/Epic/Legendary dari persentil pemakaian.
-- **Top %**: dibandingkan dengan tabel benchmark statis di repo (bukan data user lain). Label "perkiraan".
-- **Use cases**: klasifikasi kata kunci dari prompt (bug/fix, test, refactor, docs, UI, data, deploy). Dikerjakan di CLI, web hanya terima hitungan.
+- **Top %**: ambil tingkat tertinggi yang tercapai pada benchmark sintetis jumlah hari aktif. Ambang 1, 15, 45, 90, 180, dan 260 hari masing-masing memberi top 100%, 50%, 25%, 10%, 5%, dan 1%. Data kosong atau parsial melewati slide. Gabungan memakai status cakupan rekap, dan per agent memakai status cakupan sumber agent tersebut. Label "perkiraan".
+- **Use cases**: klasifikasi kata kunci EN/ID dari prompt utama yang sudah dideduplikasi. Maksimal satu kategori per prompt dengan prioritas test, refactor, docs, deploy, data, UI, lalu bug/fix. CLI mengirim hitungan agregat.
 
 ## 4. Web (`web/src/`)
 

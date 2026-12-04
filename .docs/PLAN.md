@@ -64,7 +64,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Skills, Tools, UseCases, Languages
 - [x] Clock, BigDay, Receipts, Value, TopPercent
 - [x] PersonaTease, Persona, Summary (+ PNG 1080x1920)
-- [ ] Heuristik persona, use case, top % + test
+- [x] Heuristik persona, use case, top % + test
 - [ ] Toggle sembunyikan nama project (alias)
 
 ## Fase 5: Slide baru

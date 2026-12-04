@@ -112,6 +112,11 @@ it('exports bundled demo and scanned fixture data through the CLI', async () => 
     expect(demoData.combined.calendar).toHaveLength(366);
     expect(demoData.combined.sessions).toBe(1);
     expect(demoData.combined.persona).toBeUndefined();
+    expect(demoData.combined.topPercent).toEqual({ percent: 100 });
+    expect(demoData.perAgent.claude?.topPercent).toEqual({ percent: 100 });
+    expect(demoData.combined.useCases).toEqual([
+      { key: 'test', label: 'test', count: 1 },
+    ]);
     expect(demoData.combined.devAge).toBeUndefined();
     expect(demoData.combined.twin).toBeUndefined();
     expect(run(demoArgs, fixture).status).toBe(1);
@@ -134,6 +139,10 @@ it('exports bundled demo and scanned fixture data through the CLI', async () => 
     const data = await readRecap('scan.wrapped.json');
     expect(data.agents).toEqual([{ agent: 'claude' }]);
     expect(data.combined.sessions).toBe(7);
+    expect(data.combined.persona?.code).toMatch(/^[BE][SD][LO][QD]$/u);
+    expect(data.combined.persona).toEqual(data.perAgent.claude?.persona);
+    expect(data.combined.topPercent).toBeUndefined();
+    expect(data.perAgent.claude?.topPercent).toBeUndefined();
     expect(data.claudeChat).toEqual({ conversations: 2, messages: 2 });
     expect(data.diagnostics).toMatchObject({ skippedLines: 1, partial: true });
 
