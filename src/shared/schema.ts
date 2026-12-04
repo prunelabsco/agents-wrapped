@@ -1,0 +1,139 @@
+import { z } from 'zod';
+
+const agentIdSchema = z.enum(['claude', 'codex', 'gemini']);
+export type AgentId = z.infer<typeof agentIdSchema>;
+
+type EventKind =
+  'session_start' | 'user_prompt' | 'assistant_message' | 'tool_call' | 'usage';
+
+const countSchema = z.int().nonnegative();
+const tokenUsageSchema = z.object({
+  input: countSchema,
+  output: countSchema,
+  cacheRead: countSchema,
+  cacheWrite: countSchema,
+  reasoning: countSchema,
+});
+export type TokenUsage = z.infer<typeof tokenUsageSchema>;
+
+export interface NormalizedEvent {
+  agent: AgentId;
+  sessionId: string;
+  ts: string;
+  kind: EventKind;
+  projectKey?: string;
+  projectName?: string;
+  entrypoint?: string;
+  model?: string;
+  toolName?: string;
+  text?: string;
+  filePaths?: string[];
+  usage?: TokenUsage;
+  isSubagent?: boolean;
+}
+
+export interface SourceInfo {
+  agent: AgentId;
+  roots: string[];
+  fileCount: number;
+  oldestTs?: string;
+  partial: boolean;
+  notes: string[];
+}
+
+export interface YearRange {
+  year: number;
+}
+
+export interface Diagnostic {
+  message: string;
+}
+
+export interface AdapterEnv {
+  home: string;
+  envVars: Record<string, string | undefined>;
+  onDiagnostic(diagnostic: Diagnostic): void;
+}
+
+export interface AgentAdapter {
+  id: AgentId;
+  displayName: string;
+  detect(env: AdapterEnv): Promise<SourceInfo | null>;
+  read(env: AdapterEnv, range: YearRange): AsyncIterable<NormalizedEvent>;
+}
+
+const rankedSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  count: countSchema,
+});
+
+// TODO: Finalize the nested contracts as each feature lands (ADAPTERS.md §1.3, COMPONENTS.md §3).
+const agentSummarySchema = z.object({ agent: agentIdSchema });
+const monthStorySchema = z.object({
+  month: z.int().min(1).max(12),
+  narrative: z.string(),
+});
+const personaSchema = z.object({ code: z.string().length(4) });
+const devAgeSchema = z.object({
+  age: z.int().min(12).max(95),
+  reason: z.string(),
+});
+const agentTwinSchema = z.object({ name: z.string(), description: z.string() });
+const tradingCardSchema = z.object({
+  agent: agentIdSchema,
+  model: z.string().optional(),
+  rarity: z.enum(['Common', 'Rare', 'Epic', 'Legendary']),
+  stats: z.array(rankedSchema).length(3),
+});
+const multiAgentStatsSchema = z.strictObject({});
+const chatStatsSchema = z.strictObject({});
+
+const yearStatsSchema = z.object({
+  firstPrompt: z
+    .object({ text: z.string().max(280), ts: z.iso.datetime() })
+    .optional(),
+  activeDays: countSchema,
+  calendar: z.array(countSchema).min(365).max(366),
+  sessions: countSchema,
+  hours: z.number().nonnegative(),
+  promptWords: countSchema,
+  hourHistogram: z.array(countSchema).length(24),
+  weekdayHistogram: z.array(countSchema).length(7),
+  bigDay: z.object({ date: z.iso.date(), events: countSchema }).optional(),
+  models: z.array(rankedSchema),
+  tools: z.array(rankedSchema),
+  toolCategories: z.array(rankedSchema),
+  skills: z.array(rankedSchema),
+  projects: z.array(rankedSchema),
+  languages: z.array(rankedSchema),
+  useCases: z.array(rankedSchema),
+  places: z.array(rankedSchema),
+  tokens: tokenUsageSchema,
+  valueUsd: z
+    .object({ amount: z.number().nonnegative(), pricingDate: z.iso.date() })
+    .optional(),
+  months: z.array(monthStorySchema).length(12),
+  persona: personaSchema,
+  devAge: devAgeSchema,
+  twin: agentTwinSchema,
+  cards: z.array(tradingCardSchema).max(6),
+});
+export type YearStats = z.infer<typeof yearStatsSchema>;
+
+export const wrappedDataSchema = z.object({
+  version: z.literal(1),
+  year: z.int().positive(),
+  generatedAt: z.iso.datetime(),
+  agents: z.array(agentSummarySchema),
+  combined: yearStatsSchema,
+  perAgent: z.record(agentIdSchema, yearStatsSchema),
+  multiAgent: multiAgentStatsSchema.optional(),
+  claudeChat: chatStatsSchema.optional(),
+  diagnostics: z.object({
+    skippedLines: countSchema,
+    partial: z.boolean(),
+    notes: z.array(z.string()),
+  }),
+});
+export type WrappedData = z.infer<typeof wrappedDataSchema>;

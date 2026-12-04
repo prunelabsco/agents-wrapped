@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agents Wrapped v3</title>
+<style>
+:root{--accent:#f0a07f;--glow:#c15f3c;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:#050407;color:#fff;font-family:"Archivo",system-ui,sans-serif;font-stretch:112%;-webkit-font-smoothing:antialiased;user-select:none}
+#amb{position:fixed;inset:-20%;background:radial-gradient(40% 50% at 30% 40%,var(--glow),transparent 70%),radial-gradient(35% 40% at 75% 65%,color-mix(in srgb,var(--accent) 50%,transparent),transparent 70%);opacity:.28;filter:blur(60px);transition:background 1s}
+#stage{position:fixed;inset:0;display:grid;place-items:center}
+#phone{position:relative;height:min(100dvh,860px);aspect-ratio:9/19.5;max-width:100vw;overflow:hidden;background:#000;border-radius:34px;box-shadow:0 30px 120px rgba(0,0,0,.7)}
+@media (max-width:520px){#phone{height:100dvh;width:100vw;aspect-ratio:auto;border-radius:0}}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+/* status line atas, gaya terminal */
+.top{position:absolute;top:0;left:0;right:0;padding:14px 14px 0;z-index:6;font-family:var(--mono);font-size:10.5px}
+.sl{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px}
+.sl .l{display:flex;gap:7px;align-items:center;white-space:nowrap;overflow:hidden}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.35}}
+.sl em{font-style:normal;color:rgba(255,255,255,.5)}
+.prog{color:var(--accent);letter-spacing:-.5px}
+.ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;cursor:pointer;font:700 13px var(--mono)}
+/* pilih agent (khusus demo) */
+.agents{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.ag{font:700 10px var(--mono);padding:5px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);color:rgba(255,255,255,.7);cursor:pointer}
+.ag.on{background:var(--accent);color:#000;border-color:transparent}
+/* prompt bar bawah */
+.bot{position:absolute;bottom:0;left:0;right:0;padding:0 14px 16px;z-index:6;display:flex;gap:8px;align-items:center}
+.prompt{flex:1;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px 12px;font:500 12px var(--mono);color:rgba(255,255,255,.85);cursor:pointer;text-align:left}
+.prompt .gt{color:var(--accent);font-weight:800}
+.prompt .cur{display:inline-block;width:7px;height:14px;background:var(--accent);animation:bk 1s steps(1) infinite;vertical-align:-2px}
+@keyframes bk{50%{opacity:0}}
+.prompt kbd{margin-left:auto;font:700 10px var(--mono);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:2px 5px;color:rgba(255,255,255,.7)}
+.sh{height:44px;width:44px;border-radius:12px;background:#fff;color:#000;border:0;font:800 16px var(--mono);cursor:pointer}
+/* slide */
+#slides{position:absolute;inset:0;z-index:3}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:110px 30px 90px;visibility:hidden}
+.s.on{visibility:visible}
+.s.out{visibility:visible;animation:out .4s steps(6) forwards}
+@keyframes out{to{opacity:0;transform:translateY(-4%);clip-path:inset(0 0 100% 0)}}
+.h{font-weight:800;font-stretch:118%;font-size:21px;line-height:1.15;letter-spacing:-.01em;color:var(--accent);min-height:1.15em}
+.h.xl{font-size:27px}
+.h .cur{display:inline-block;width:.45em;height:.9em;background:var(--accent);margin-left:2px;vertical-align:-.08em;animation:bk 1s steps(1) infinite}
+.p{font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.85);margin-top:10px;font-stretch:100%;font-weight:500;max-width:270px}
+.p b{color:var(--accent)}
+.m{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.6);margin-top:6px}
+.num{font-weight:900;font-stretch:125%;font-size:110px;line-height:.9;letter-spacing:-.04em;color:var(--accent);margin:14px 0 6px;font-variant-numeric:tabular-nums}
+.num.md{font-size:72px}
+.a{opacity:0;transform:translateY(14px)}
+.s.on .a{animation:in .6s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(var(--d,0)*1ms)}
+@keyframes in{to{opacity:1;transform:none}}
+.opts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:260px;margin-top:20px}
+.opt{border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.5);color:#fff;border-radius:10px;padding:11px 14px;font:700 12px var(--mono);cursor:pointer;text-align:left;transition:background .2s}
+.opt::before{content:"[ ] ";color:var(--accent)}
+.opt:hover{background:rgba(255,255,255,.1)}
+.step{display:none;flex-direction:column;align-items:center}.step.cur{display:flex}
+.list{width:100%;margin-top:18px;text-align:left;font-family:var(--mono)}
+.row{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.2)}
+.row .n{font-size:11px;color:rgba(255,255,255,.5)}
+.row .t{font-weight:800;font-size:16px;color:var(--accent)}
+.row .c{font-size:11px;color:rgba(255,255,255,.7)}
+.bar{grid-column:2/4;height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s cubic-bezier(.16,1,.3,1)}
+.card{margin-top:18px;width:200px;height:280px;border-radius:14px;position:relative;overflow:hidden;background:#0d0b0a;box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.18);transition:transform .2s ease-out;text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.card .holo{position:absolute;inset:0;background:repeating-linear-gradient(calc(var(--a,0deg) + 110deg),var(--c1) 0,var(--c2) 8%,var(--c3) 16%,var(--c1) 24%);mix-blend-mode:color-dodge;opacity:.3}
+.card .ascii{position:absolute;inset:0;font:9px/9px var(--mono);color:rgba(255,255,255,.12);white-space:pre;overflow:hidden;word-break:break-all}
+.card .glare{position:absolute;inset:0;background:radial-gradient(circle at var(--x,30%) var(--y,20%),rgba(255,255,255,.4),transparent 45%);mix-blend-mode:overlay}
+.card>*{position:relative}
+.card .rk{font:800 10px var(--mono);letter-spacing:.04em}
+.card .nm{font-size:20px;font-weight:900;font-stretch:125%;line-height:.95;text-transform:uppercase}
+.card .st{display:grid;grid-template-columns:1fr 1fr;gap:6px;font:9px var(--mono);color:rgba(255,255,255,.75);border-top:1px dashed rgba(255,255,255,.35);padding-top:8px}
+.card .st b{display:block;font-size:13px;color:#fff}
+.years{display:flex;gap:6px;margin-top:22px}
+.yr{border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:6px 10px;font:800 11px var(--mono);background:rgba(0,0,0,.4);color:#fff;cursor:pointer}
+.yr.on{background:var(--accent);color:#000;border-color:transparent}
+.zone{position:absolute;top:100px;bottom:80px;z-index:2}
+#zl{left:0;width:33%}#zr{right:0;width:67%}
+</style>
+</head>
+<body>
+<div id="amb"></div>
+<div id="stage"><div id="phone">
+<canvas id="gl"></canvas>
+
+<div class="top">
+  <div class="sl">
+    <div class="l"><button class="ic" id="back">‹</button><span class="dot"></span><span id="agName">claude</span><em>·</em><span id="slName">intro</span></div>
+    <span class="prog" id="prog"></span>
+  </div>
+  <div class="agents" id="agents">
+    <button class="ag on" data-a="claude">claude</button><button class="ag" data-a="codex">codex</button><button class="ag" data-a="gemini">gemini</button>
+  </div>
+</div>
+
+<div class="zone" id="zl"></div><div class="zone" id="zr"></div>
+
+<div id="slides">
+  <section class="s" data-mode="0" data-v="0" data-n="intro">
+    <h1 class="h xl ty">2026 bareng<br>agent-mu?</h1>
+    <p class="p a" style="--d:900">Yuk kita putar ulang.</p>
+  </section>
+
+  <section class="s" data-mode="1" data-v="1" data-n="prompts">
+    <h2 class="h ty">Tahun ini kamu<br>mengirim</h2>
+    <div class="num md a" style="--d:500" data-count="12847">0</div>
+    <h2 class="h a" style="--d:700">prompt</h2>
+    <p class="p a" style="--d:1100">Satu di antaranya cuma <b>"lanjut"</b>. Sebanyak 2.106 kali.</p>
+  </section>
+
+  <section class="s" data-mode="0" data-v="0" data-n="dev-hours">
+    <div class="step cur">
+      <p class="h ty" style="font-size:15px">Tahun lalu jam ngodingmu</p>
+      <div class="num a" style="--d:400">21</div>
+      <p class="p a" style="--d:600">Tahun ini, jam ngodingmu...</p>
+      <div class="opts a" style="--d:800">
+        <button class="opt" data-g="1">lebih malam</button>
+        <button class="opt" data-g="0">sama saja</button>
+        <button class="opt" data-g="0">lebih pagi</button>
+      </div>
+    </div>
+    <div class="step"><h2 class="h xl" id="verdict">Belum tepat</h2><p class="m">compiling jawaban...</p></div>
+    <div class="step">
+      <p class="h ty" style="font-size:15px">Kamu makin larut</p>
+      <div class="num a" style="--d:300" data-count="23" data-suf=":00">0</div>
+      <p class="p a" style="--d:800">Commit terbanyakmu lahir jam <b>23:00</b>. Agent-mu nggak pernah ngantuk, kamu yang perlu tidur.</p>
+    </div>
+  </section>
+
+  <section class="s" data-mode="3" data-v="2" data-n="top-tools">
+    <h2 class="h ty">Tool andalan agent-mu</h2>
+    <div class="list">
+      <div class="row a" style="--d:300"><span class="n">01</span><span class="t">Bash</span><span class="c">5.210x</span><span class="bar"><i data-w="100"></i></span></div>
+      <div class="row a" style="--d:400"><span class="n">02</span><span class="t">Edit</span><span class="c">3.884x</span><span class="bar"><i data-w="75"></i></span></div>
+      <div class="row a" style="--d:500"><span class="n">03</span><span class="t">Read</span><span class="c">2.907x</span><span class="bar"><i data-w="56"></i></span></div>
+      <div class="row a" style="--d:600"><span class="n">04</span><span class="t">Grep</span><span class="c">1.433x</span><span class="bar"><i data-w="28"></i></span></div>
+      <div class="row a" style="--d:700"><span class="n">05</span><span class="t">WebSearch</span><span class="c">612x</span><span class="bar"><i data-w="12"></i></span></div>
+    </div>
+  </section>
+
+  <section class="s" data-mode="2" data-v="1" data-n="top-repo" style="justify-content:flex-end;padding-bottom:110px">
+    <h2 class="h ty">Satu repo<br>menyedot perhatianmu</h2>
+    <div class="num a" style="--d:700;font-size:32px;margin:16px 0 8px">agents-wrapped</div>
+    <p class="p a" style="--d:900"><b>418</b> sesi, <b>1.902</b> commit. Bulan tersibuk: <b>Oktober</b>.</p>
+  </section>
+
+  <section class="s" data-mode="4" data-v="0" data-n="time-machine">
+    <div class="step cur">
+      <h2 class="h xl ty">Oh, satu hal lagi.</h2>
+      <p class="p a" style="--d:900">Kami bikinin mesin waktu. Sampai jumpa di 2024.</p>
+    </div>
+    <div class="step">
+      <p class="m" id="tmK">$ git checkout 2024</p>
+      <div class="num md a" style="--d:100" id="tmY">2024</div>
+      <p class="p a" style="--d:300" id="tmT">Kamu mulai pakai agent buat autocomplete. Belum berani kasih satu fitur penuh.</p>
+      <div class="years a" style="--d:450"><button class="yr on" data-y="0">2024</button><button class="yr" data-y="1">2025</button><button class="yr" data-y="2">2026</button></div>
+    </div>
+  </section>
+
+  <section class="s" data-mode="0" data-v="2" data-n="archetype">
+    <h2 class="h ty">Tipe dev-mu tahun ini</h2>
+    <div class="card a" id="card" style="--d:600">
+      <div class="ascii" id="cardAscii"></div><div class="holo"></div><div class="glare"></div>
+      <div class="rk">#01 // ARCHETYPE</div>
+      <div class="nm">Night Owl<br>Refactorer</div>
+      <div class="st"><div>sesi_malam<b>68%</b></div><div>peringkat<b>top 5%</b></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="bot">
+  <button class="prompt" id="next"><span class="gt">❯</span><span id="ptxt">lanjut</span><span class="cur"></span><kbd>↵</kbd></button>
+  <button class="sh" id="share" title="Bagikan">⇪</button>
+</div>
+</div></div>
+
+<script>
+/* ===== Palet per agent: tiap agent punya 3 varian, tidak dicampur ===== */
+const AG={
+ claude:{label:'claude',v:[
+  {c:['#0d0705','#6b2c17','#c15f3c','#e8916d','#f6e7d4'],t:'#f0a07f',g:'#c15f3c'},
+  {c:['#120906','#8a3a1e','#d97757','#f2b38f','#fff4e6'],t:'#f4b08f',g:'#d97757'},
+  {c:['#0a0605','#3d1a10','#a14a2c','#d97757','#f0e2cc'],t:'#e8916d',g:'#7a3418'}]},
+ codex:{label:'codex',v:[
+  {c:['#050505','#26272c','#6a6d78','#c3c6cf','#ffffff'],t:'#e9e9ec',g:'#55575f'},
+  {c:['#060607','#1c1d22','#4b4e58','#9ea2ad','#f2f3f5'],t:'#d4d6dc',g:'#3a3c44'},
+  {c:['#040404','#303238','#80838e','#dadce2','#ffffff'],t:'#ffffff',g:'#6a6d78'}]},
+ gemini:{label:'gemini',v:[
+  {c:['#04050f','#1b2a7a','#3d7bff','#a66cff','#ffb3c4'],t:'#8fb4ff',g:'#3d7bff'},
+  {c:['#06040f','#2e1a7a','#8f5cff','#ff7fa6','#d8e4ff'],t:'#b79bff',g:'#8f5cff'},
+  {c:['#03060e','#0f3a7a','#2f9bff','#7a8cff','#e6d9ff'],t:'#7fc1ff',g:'#2f9bff'}]}
+};
+let agent='claude';
+
+/* ===== Shader: pita cahaya, lalu digambar ulang sebagai karakter kode ===== */
+const cv=document.getElementById('gl');
+const gl=cv.getContext('webgl',{antialias:false});
+const GLYPHS=' .:-=+*/<>{}#%@';
+const FS=`precision highp float;
+uniform vec2 R,CS;uniform float T,M,F,E,NG;uniform vec3 B,P0,P1,P2,P3;uniform sampler2D A;
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+vec3 ramp(float x){x=clamp(x,0.,1.);
+ vec3 c=mix(B,P0,smoothstep(.0,.28,x));c=mix(c,P1,smoothstep(.28,.52,x));
+ c=mix(c,P2,smoothstep(.52,.76,x));return mix(c,P3,smoothstep(.76,1.,x));}
+float field(vec2 p,float t){
+ float s=0.; vec2 w=vec2(vn(p*3.+t*.15),vn(p*3.-t*.12+9.))-.5;
+ if(M<.5){vec2 q=p+w*.03;q.x*=1.25;
+  float d=min(length(q-vec2(0.,.78)),length(q-vec2(0.,-.78)));d*=1.-.035*E;
+  s=pow(.5+.5*cos(d*58.-t*1.8-E*1.4),1.8)*smoothstep(.7,.26,d);
+ }else if(M<1.5){float y=abs(p.y)+.035*sin(p.x*6.+t*1.1)+.02*sin(p.x*11.-t*1.7)+w.y*.05;
+  s=pow(.5+.5*cos(y*48.-t*2.2-E),1.3)*smoothstep(.17,.44,y);
+ }else if(M<2.5){vec2 q=p-vec2(0.,.12);q.y*=1.9;q+=w*.06;float r=length(q),a=atan(q.y,q.x);
+  float c=.5+.5*cos(r*22.-a+sin(a*2.+t*.7)*.8-t*1.4-E*.8);
+  float y=abs(p.y)+.03*sin(p.x*5.+t);
+  s=max(pow(c,1.4)*smoothstep(.42,.14,r)*smoothstep(.0,.07,r),smoothstep(.3,.5,y)*(.5+.5*cos(y*40.-t*2.))*.8);
+ }else if(M<3.5){vec2 q=p+w*.12;
+  float d=min(min(length((q-vec2(-.34,.5))*vec2(1.,1.25)),length((q-vec2(.36,-.55))*vec2(1.,1.2))),length(q-vec2(-.4,-.62)));
+  s=pow(.5+.5*cos(d*30.-t*.9),1.1)*smoothstep(.5,.1,d);
+ }else{float r=length(p),a=atan(p.y,p.x)/6.2831+.5;float n=70.,id=floor(a*n),ln=abs(fract(a*n)-.5);
+  float rn=h1(id),z=fract(rn*7.3+t*(.25+rn*.5)*(1.+E*.6)),hd=z*.85,len=.06+.3*z*z;
+  s=smoothstep(hd-len,hd,r)*smoothstep(hd+.004,hd,r)*smoothstep(.45,.0,ln/(.2+r*1.2))*step(.15,rn)*smoothstep(.04,.18,r)*(.6+.6*rn);}
+ return s;}
+void main(){
+ vec2 cell=floor(gl_FragCoord.xy/CS);
+ vec2 ctr=(cell+.5)*CS;
+ vec2 p=(ctr-.5*R)/R.y;
+ float s=field(p,T);
+ // pilih karakter berdasarkan terang, sesekali "berkedip" ganti karakter
+ float fl=h2(cell+floor(T*6.)*.37);
+ float gi=floor(clamp(s*1.35+(fl-.5)*.12,0.,.999)*NG);
+ if(fl>.985&&s>.08)gi=floor(h2(cell+T)*NG);
+ vec2 lu=fract(gl_FragCoord.xy/CS);
+ float g=texture2D(A,vec2((gi+lu.x)/NG,lu.y)).r;
+ vec3 col=ramp(s);
+ vec3 base=B+P0*smoothstep(.15,.75,length(p*vec2(1.6,1.)))*.12;
+ // karakter terang + sedikit cahaya di bawahnya supaya tetap terasa "glow"
+ vec3 o=base+col*g*1.7+ramp(s*.7)*s*.38;
+ gl_FragColor=vec4(o*F,1.);
+}`;
+const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}';
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const U={};['R','CS','T','M','F','E','NG','B','P0','P1','P2','P3','A'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+let cw=8,ch=13;
+function buildAtlas(){ // gambar semua karakter ke kanvas kecil lalu jadikan tekstur
+ const c=document.createElement('canvas');c.width=cw*GLYPHS.length;c.height=ch;const x=c.getContext('2d');
+ x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+ x.font=`700 ${Math.round(ch*.82)}px "JetBrains Mono",monospace`;
+ [...GLYPHS].forEach((g,i)=>x.fillText(g,i*cw+cw/2,ch/2+1));
+ const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ ['TEXTURE_MIN_FILTER','TEXTURE_MAG_FILTER'].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,gl[k],gl.LINEAR));
+ ['TEXTURE_WRAP_S','TEXTURE_WRAP_T'].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,gl[k],gl.CLAMP_TO_EDGE));
+}
+function resize(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.height*d;cw=Math.round(7*d);ch=Math.round(11*d);buildAtlas()}
+addEventListener('resize',resize);resize();
+document.fonts&&document.fonts.ready.then(buildAtlas);
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
+let curC=AG.claude.v[0].c.map(hx),tarC=curC.map(a=>a.slice()),mode=0,fade=0,fadeT=1,energy=.6,variant=0;
+function applyPal(){const P=AG[agent].v[variant];tarC=P.c.map(hx);
+ const r=document.documentElement.style;r.setProperty('--accent',P.t);r.setProperty('--glow',P.g);
+ const c=AG[agent].v[0].c;r.setProperty('--c1',c[2]);r.setProperty('--c2',c[3]);r.setProperty('--c3',c[4]);
+ document.getElementById('agName').textContent=agent}
+const t0=performance.now();
+function frame(now){const T=(now-t0)/1000;
+ for(let i=0;i<5;i++)for(let j=0;j<3;j++)curC[i][j]+=(tarC[i][j]-curC[i][j])*.05;
+ fade+=(fadeT-fade)*.09;
+ const beat=(T*118/60)%1,E=Math.exp(-beat*7)*energy; // ketukan palsu, nanti diganti musik asli
+ gl.viewport(0,0,cv.width,cv.height);
+ gl.uniform2f(U.R,cv.width,cv.height);gl.uniform2f(U.CS,cw,ch);gl.uniform1f(U.T,T);gl.uniform1f(U.M,mode);
+ gl.uniform1f(U.F,fade);gl.uniform1f(U.E,E);gl.uniform1f(U.NG,GLYPHS.length);gl.uniform1i(U.A,0);
+ ['B','P0','P1','P2','P3'].forEach((k,i)=>gl.uniform3fv(U[k],curC[i]));
+ gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ===== Story ===== */
+const S=[...document.querySelectorAll('.s')],$=id=>document.getElementById(id);
+S.forEach(s=>s.querySelectorAll('.ty').forEach(e=>e.dataset.src=e.innerHTML));
+let idx=-1,busy=false,typers=[];
+function typeIt(el,delay=0){ // efek mengetik, <br> dijaga
+ const parts=el.dataset.src.split(/<br\s*\/?>/i);const full=parts.join('\n');let i=0;el.innerHTML='<span class="cur"></span>';
+ const st=setTimeout(function tick(){i++;el.innerHTML=full.slice(0,i).replace(/\n/g,'<br>')+'<span class="cur"></span>';
+  if(i<full.length)typers.push(setTimeout(tick,28+Math.random()*30));
+  else typers.push(setTimeout(()=>{const c=el.querySelector('.cur');c&&c.remove()},900))},delay);typers.push(st)}
+function countUp(el){const n=+el.dataset.count,suf=el.dataset.suf||'',s=performance.now(),d=1600;
+ (function f(now){const k=Math.min(1,(now-s)/d),e=1-Math.pow(1-k,5);
+  el.textContent=Math.round(n*e).toLocaleString('id-ID')+(k>=1?suf:'');if(k<1)requestAnimationFrame(f)})(s)}
+function enter(root){root.querySelectorAll('.a').forEach(a=>{a.style.animation='none';a.offsetHeight;a.style.animation=''});
+ root.querySelectorAll('.ty').forEach(e=>{if(e.offsetParent!==null||e.closest('.step.cur')||!e.closest('.step'))typeIt(e)});
+ setTimeout(()=>root.querySelectorAll('[data-count]').forEach(e=>{if(!e.closest('.step')||e.closest('.step.cur'))countUp(e)}),400);
+ root.querySelectorAll('.bar i').forEach(b=>{b.style.width=0;setTimeout(()=>b.style.width=b.dataset.w+'%',500)})}
+function prog(){const n=S.length;$('prog').textContent='['+'■'.repeat(idx+1)+'·'.repeat(n-idx-1)+'] '+(idx+1)+'/'+n}
+function go(i){
+ if(busy||i<0||i>=S.length||i===idx)return;busy=true;typers.forEach(clearTimeout);typers=[];
+ const prev=S[idx];if(prev){prev.classList.remove('on');prev.classList.add('out')}
+ fadeT=0;
+ setTimeout(()=>{if(prev)prev.classList.remove('out');idx=i;const s=S[i];
+  mode=+s.dataset.mode;variant=+s.dataset.v;applyPal();fadeT=1;energy=[.5,.8,.6,.4,.7,1,.5][i];
+  s.querySelectorAll('.step').forEach((st,k)=>st.classList.toggle('cur',k===0));
+  s.classList.add('on');enter(s);
+  $('slName').textContent=s.dataset.n;prog();
+  $('ptxt').textContent=i===S.length-1?'selesai, bagikan kartumu':'lanjut';
+  $('back').style.visibility=i?'visible':'hidden';
+  if(i===5)typers.push(setTimeout(()=>{if(idx===5)showStep(S[5],1)},2600));
+  busy=false},prev?380:0)}
+function showStep(s,k){s.querySelectorAll('.step').forEach((st,j)=>st.classList.toggle('cur',j===k));enter(s.querySelectorAll('.step')[k])}
+$('next').onclick=e=>{e.stopPropagation();go(idx+1)};$('back').onclick=e=>{e.stopPropagation();go(idx-1)};
+$('zr').onclick=()=>go(idx+1);$('zl').onclick=()=>go(idx-1);
+addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','Enter',' '].includes(e.key))go(idx+1);if(['ArrowLeft','ArrowUp'].includes(e.key))go(idx-1)});
+let wy=0;addEventListener('wheel',e=>{wy+=e.deltaY;if(wy>80){wy=0;go(idx+1)}if(wy<-80){wy=0;go(idx-1)}});
+let ty=null;addEventListener('touchstart',e=>ty=e.touches[0].clientY);addEventListener('touchend',e=>{if(ty==null)return;const d=ty-e.changedTouches[0].clientY;if(d>50)go(idx+1);if(d<-50)go(idx-1);ty=null});
+document.querySelectorAll('.opt').forEach(b=>b.onclick=e=>{e.stopPropagation();$('verdict').textContent=b.dataset.g==='1'?'Tepat sekali':'Belum tepat';
+ showStep(S[2],1);energy=1.2;setTimeout(()=>{if(idx===2){showStep(S[2],2);energy=.6}},1400)});
+const YEAR=[{y:'2024',v:0,t:'Kamu mulai pakai agent buat autocomplete. Belum berani kasih satu fitur penuh.'},
+ {y:'2025',v:1,t:'Kamu mulai menyerahkan satu fitur penuh ke agent. <b>214</b> PR dibuka.'},
+ {y:'2026',v:2,t:'Agent-mu jalan paralel di <b>6</b> thread sekaligus. Kamu jadi manajernya.'}];
+document.querySelectorAll('.yr').forEach(b=>b.onclick=e=>{e.stopPropagation();const y=YEAR[+b.dataset.y];
+ document.querySelectorAll('.yr').forEach(x=>x.classList.toggle('on',x===b));variant=y.v;applyPal();
+ $('tmK').textContent='$ git checkout '+y.y;$('tmY').textContent=y.y;$('tmT').innerHTML=y.t;
+ ['tmY','tmT'].forEach(id=>{const el=$(id);el.style.animation='none';el.offsetHeight;el.style.animation=''})});
+document.querySelectorAll('.ag').forEach(b=>b.onclick=e=>{e.stopPropagation();agent=b.dataset.a;
+ document.querySelectorAll('.ag').forEach(x=>x.classList.toggle('on',x===b));applyPal()});
+$('cardAscii').textContent=Array.from({length:900},()=>'{}<>/=;*#01'[Math.random()*11|0]).join('');
+const card=$('card');
+addEventListener('pointermove',e=>{if(idx!==6)return;const r=card.getBoundingClientRect();
+ const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));
+ card.style.transform=`perspective(800px) rotateY(${(x-.5)*28}deg) rotateX(${(.5-y)*28}deg)`;
+ card.style.setProperty('--x',x*100+'%');card.style.setProperty('--y',y*100+'%');card.style.setProperty('--a',x*180+'deg')});
+$('share').onclick=e=>{e.stopPropagation();$('ptxt').textContent='tersalin ke clipboard (demo)';setTimeout(()=>$('ptxt').textContent='lanjut',1400)};
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>e.stopPropagation()));
+go(0);
+</script>
+</body>
+</html>
