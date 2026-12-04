@@ -13,12 +13,14 @@ export function Player({
   messages,
   language,
   onLanguageToggle,
+  onHideProjectsToggle,
   definitions,
   data,
 }: {
   messages: Messages;
   language: Language;
   onLanguageToggle: () => void;
+  onHideProjectsToggle: () => void;
   definitions: readonly SlideDef[];
   data: ViewerData;
 }) {
@@ -54,6 +56,7 @@ export function Player({
       <Stage
         messages={messages}
         onLanguageToggle={onLanguageToggle}
+        onHideProjectsToggle={onHideProjectsToggle}
         slide={slide}
         slideProps={{
           data: view,

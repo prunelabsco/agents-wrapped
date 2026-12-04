@@ -92,6 +92,7 @@ export const id = {
   completePrompt: 'selesai',
   previousSlide: 'Slide sebelumnya',
   nextSlide: 'Slide berikutnya',
+  hideProjects: 'Sembunyikan nama project',
   playbackSpeed: 'Kecepatan putar',
   targetLanguage: 'English',
   switchLanguage: 'English (ganti bahasa)',

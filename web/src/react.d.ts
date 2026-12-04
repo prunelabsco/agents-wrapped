@@ -61,6 +61,7 @@ declare module 'react/jsx-runtime' {
         tabIndex?: number;
         'aria-label'?: string;
         'aria-disabled'?: boolean;
+        'aria-pressed'?: boolean;
         disabled?: boolean;
       };
       label: {

@@ -9,6 +9,7 @@ import { DataContext } from './DataContext';
 export function App({ initialLanguage }: { initialLanguage: Language }) {
   const data = useContext(DataContext);
   const [language, setLanguage] = useState(initialLanguage);
+  const [hideProjects, setHideProjects] = useState(data.hideProjects);
   const messages = language === 'id' ? id : en;
 
   useEffect(() => {
@@ -24,12 +25,22 @@ export function App({ initialLanguage }: { initialLanguage: Language }) {
     setLanguage(nextLanguage);
   }
 
+  function toggleHideProjects() {
+    const next = !hideProjects;
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('hideProjects', '1');
+    else url.searchParams.delete('hideProjects');
+    window.history.replaceState(window.history.state, '', url);
+    setHideProjects(next);
+  }
+
   return (
     <Player
       messages={messages}
       language={language}
       onLanguageToggle={toggleLanguage}
-      data={data}
+      onHideProjectsToggle={toggleHideProjects}
+      data={{ ...data, hideProjects }}
       definitions={slideRegistry}
     />
   );

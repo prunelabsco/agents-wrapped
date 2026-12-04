@@ -602,11 +602,16 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
           'en' | 'id',
           (language: 'en' | 'id') => void,
         ];
+        const [hideProjects, setHideProjects] = React.useState(false) as [
+          boolean,
+          (hide: boolean) => void,
+        ];
         return React.createElement(Player, {
           language,
           messages: dictionaries[language],
           onLanguageToggle: () => setLanguage(language === 'en' ? 'id' : 'en'),
-          data: { recap, hideProjects: false },
+          onHideProjectsToggle: () => setHideProjects(!hideProjects),
+          data: { recap, hideProjects },
           definitions: [
             { label: 'Synthetic first slide', paletteVariant: 0 },
             {
@@ -700,7 +705,14 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
   await page.getByText('1.5×', { exact: true }).tap();
   await expect(fast).toBeChecked();
   await expect(live).toHaveText('Synthetic second slide');
+  const privacy = page.getByRole('button', { name: en.hideProjects });
+  await privacy.press('Space');
+  await expect(privacy).toHaveAttribute('aria-pressed', 'true');
+  expect(await advance(160)).toBe(pausedFrame);
   await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(
+    page.getByRole('button', { name: id.hideProjects }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
   await expect(
     page
@@ -999,9 +1011,11 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
       rank(`Synthetic Project ${index + 1}`, 6 - index),
     ),
   };
-  await page.route('**/api/data?t=rankings', (route) =>
-    route.fulfill({ json: { ...recap, combined } }),
-  );
+  let rankingsRequests = 0;
+  await page.route('**/api/data?t=rankings', (route) => {
+    rankingsRequests++;
+    return route.fulfill({ json: { ...recap, combined } });
+  });
   await page.route('**/api/data?t=project-only', (route) =>
     route.fulfill({
       json: {
@@ -1013,7 +1027,9 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   );
 
   const canvas = page.getByRole('img');
-  await page.goto('/?t=rankings&hideProjects=1&lang=en');
+  await page.goto('/?t=rankings&hideProjects=1&lang=en#story');
+  const privacy = page.getByRole('button', { name: en.hideProjects });
+  await expect(privacy).toHaveAttribute('aria-pressed', 'true');
   await expect(canvas).toBeVisible();
   const labels = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
     const context = element.getContext('2d');
@@ -1058,11 +1074,33 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
       [...text].some((label) => label.includes('Synthetic Project')),
     ),
   ).toBe(false);
+  await privacy.press('Space');
+  await expect(privacy).toBeFocused();
+  await expect(privacy).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).toHaveURL('/?t=rankings&lang=en#story');
+  await expect(canvas).toHaveAccessibleName(
+    /^Sessions by project\. Synthetic Project 1: 6/,
+  );
+  await drawn('Synthetic Project 1');
+
   await page.getByRole('button', { name: en.switchLanguage }).tap();
+  const privacyId = page.getByRole('button', { name: id.hideProjects });
+  await expect(privacyId).toHaveAttribute('aria-pressed', 'false');
+  await privacyId.tap();
+  await expect(privacyId).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL('/?t=rankings&lang=id&hideProjects=1#story');
   await expect(canvas).toHaveAccessibleName(
     /^Sesi per project\. project-01: 6/,
   );
+  await labels.evaluate((text) => text.clear());
+  await drawn('project-01');
   await drawn(id.projectsTitle);
+  expect(
+    await labels.evaluate((text) =>
+      [...text].some((label) => label.includes('Synthetic Project')),
+    ),
+  ).toBe(false);
+  expect(rankingsRequests).toBe(1);
 
   await page.getByRole('group', { name: id.title }).press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(
@@ -1073,6 +1111,14 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   await expect(canvas).toHaveAccessibleName(/^Rekap.*Model Alpha: 3\.200/);
   await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
   await labels.dispose();
+  await page.reload();
+  await expect(privacyId).toHaveAttribute('aria-pressed', 'true');
+  expect(rankingsRequests).toBe(2);
+  const stageId = page.getByRole('group', { name: id.title });
+  for (let index = 0; index < 4; index++) await stageId.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(
+    /^Sesi per project\. project-01: 6/,
+  );
 
   await page.goto('/?t=project-only&lang=en');
   const next = page.getByRole('button', { name: en.nextSlide });
@@ -1081,6 +1127,7 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   await expect(canvas).toHaveAccessibleName(
     /^Sessions by project\. Synthetic Project 1: 6/,
   );
+  await expect(privacy).toHaveAttribute('aria-pressed', 'false');
   await expect(next).toBeDisabled();
 });
 

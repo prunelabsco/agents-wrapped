@@ -90,6 +90,7 @@ export const en = {
   completePrompt: 'done',
   previousSlide: 'Previous slide',
   nextSlide: 'Next slide',
+  hideProjects: 'Hide project names',
   playbackSpeed: 'Playback speed',
   targetLanguage: 'Bahasa Indonesia',
   switchLanguage: 'Bahasa Indonesia (switch language)',

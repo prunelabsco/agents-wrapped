@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import styles from '../app/App.module.css';
 import { downloadSummaryPng } from '../export/png';
+import { hasProjects } from '../slides/core/Projects';
 import { summarySlide } from '../slides/core/Summary';
 import type { Messages } from '../i18n/en';
 import { SpeedControl, type PlaybackSpeed } from '../player/SpeedControl';
@@ -22,6 +23,7 @@ import {
 export function Stage({
   messages,
   onLanguageToggle,
+  onHideProjectsToggle,
   slide,
   slideProps,
   onSelectChoice,
@@ -34,6 +36,7 @@ export function Stage({
 }: {
   messages: Messages;
   onLanguageToggle: () => void;
+  onHideProjectsToggle: () => void;
   slide: SlideDef;
   slideProps: SlideProps;
   onSelectChoice: (choice: number) => void;
@@ -227,18 +230,28 @@ export function Stage({
         />
         <button
           type="button"
-          className={styles.languageToggle}
+          className={styles.viewerButton}
           aria-label={messages.switchLanguage}
           onClick={onLanguageToggle}
         >
           {messages.targetLanguage}
         </button>
+        {hasProjects(slideProps.data) ? (
+          <button
+            type="button"
+            className={styles.viewerButton}
+            aria-pressed={slideProps.data.hideProjects}
+            onClick={onHideProjectsToggle}
+          >
+            {messages.hideProjects}
+          </button>
+        ) : null}
       </div>
       {slide.id === summarySlide.id ? (
         <div className={styles.summaryDownload}>
           <button
             type="button"
-            className={styles.languageToggle}
+            className={styles.viewerButton}
             disabled={downloadState === 'pending'}
             onClick={() => void download()}
           >

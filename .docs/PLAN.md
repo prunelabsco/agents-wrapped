@@ -65,7 +65,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Clock, BigDay, Receipts, Value, TopPercent
 - [x] PersonaTease, Persona, Summary (+ PNG 1080x1920)
 - [x] Heuristik persona, use case, top % + test
-- [ ] Toggle sembunyikan nama project (alias)
+- [x] Toggle sembunyikan nama project (alias)
 
 ## Fase 5: Slide baru
 

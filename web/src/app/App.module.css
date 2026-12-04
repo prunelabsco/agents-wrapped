@@ -47,14 +47,13 @@
   inset-inline-end: 4%;
   inset-inline-start: 4%;
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   pointer-events: none;
 }
 
-.languageToggle,
+.viewerButton,
 .speedControl {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -67,10 +66,16 @@
   pointer-events: auto;
 }
 
-.languageToggle {
+.viewerButton {
   min-block-size: 44px;
   padding-inline: 12px;
   cursor: pointer;
+}
+
+.viewerControls > .viewerButton {
+  min-inline-size: 44px;
+  padding-inline: 4px;
+  overflow-wrap: anywhere;
 }
 
 .speedControl {
@@ -87,13 +92,14 @@
   cursor: pointer;
 }
 
+.viewerButton[aria-pressed='true'],
 .speedOption:has(:checked) {
   background: var(--ink);
   color: var(--bg);
   font-weight: 700;
 }
 
-.languageToggle:focus-visible {
+.viewerButton:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
