@@ -104,7 +104,7 @@ Detail implementasi: lihat fungsi `field()` dan `main()` di demo v3. Port ke Web
 
 ## Grain
 
-Overlay noise statis (SVG `feTurbulence` atau tekstur PNG 256px dibundel), opacity 0.06 sampai 0.1, `mix-blend-mode: overlay`.
+Tekstur noise statis 256×256 dibuat di memori dari seed tetap. Renderer menggambarnya di atas shader atau gradien dengan blend `overlay` dan opasitas 0.08, sebelum konten slide dan chrome kanvas.
 
 ## Gerak (motion)
 

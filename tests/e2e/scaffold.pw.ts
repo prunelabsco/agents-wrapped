@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { scan } from '../../src/cli/scan.ts';
+import { countUp } from '../../web/src/fx/count-up.ts';
+import { decode } from '../../web/src/fx/decode.ts';
+import { stagger } from '../../web/src/fx/stagger.ts';
+import { typeText } from '../../web/src/fx/type-text.ts';
 import { en } from '../../web/src/i18n/en.ts';
 import { id } from '../../web/src/i18n/id.ts';
 
@@ -9,6 +13,36 @@ const renderModules = {
 };
 
 test.use({ locale: 'id-ID', deviceScaleFactor: 3, hasTouch: true });
+
+test('computes text, counts, and entrances from the requested time', () => {
+  const title = 'A👩🏽‍💻e\u0301';
+  expect(typeText(title, -100)).toBe('');
+  expect(typeText(title, 68)).toBe('A👩🏽‍💻');
+  expect(typeText(title, 102)).toBe(title);
+  expect(typeText(title, 34)).toBe('A');
+
+  expect(countUp(16, -100)).toBe(0);
+  expect(countUp(-12.5, 1200)).toBe(-12.5);
+  expect(countUp(16, 600)).toBe(15);
+
+  const number = '1.234';
+  const frame = decode(number, 600, { seed: 7 });
+  expect(frame).toMatch(/^1\.[A-Z0-9]{3}$/u);
+  expect(decode(number, 600, { seed: 17 })).not.toBe(frame);
+  expect(decode(number, 650, { seed: 7 })).not.toBe(frame);
+  expect(decode(number, 1200, { seed: 7 })).toBe(number);
+  expect(decode(number, 600, { seed: 7 })).toBe(frame);
+
+  expect(stagger(2, 139)).toBe(0);
+  expect(stagger(2, 320)).toBe(0.875);
+  expect(stagger(2, 500)).toBe(1);
+
+  const reducedMotion = { reducedMotion: true };
+  expect(typeText(title, 0, reducedMotion)).toBe(title);
+  expect(countUp(16, 0, reducedMotion)).toBe(16);
+  expect(decode(number, 0, reducedMotion)).toBe(number);
+  expect(stagger(2, 0, reducedMotion)).toBe(1);
+});
 
 test('opens both scaffold languages without browser errors', async ({
   page,
@@ -128,7 +162,7 @@ test('renders the same frame when seeking on either canvas type', async ({
   expect(frames[0]).toEqual(frames[1]);
 });
 
-test('renders five ASCII modes, deterministic morphs, and both fallbacks', async ({
+test('renders five ASCII modes, deterministic morphs, grain, and both fallbacks', async ({
   page,
 }) => {
   await page.goto('/?demo');
@@ -201,6 +235,7 @@ test('renders five ASCII modes, deterministic morphs, and both fallbacks', async
           renderer.renderFrame(0, draw, { mode: 0, time: 400, palette });
           return signature();
         });
+        const stripe = context.getImageData(10, 160, 64, 1).data;
         return {
           attempts,
           modes,
@@ -210,6 +245,8 @@ test('renders five ASCII modes, deterministic morphs, and both fallbacks', async
           paletteFrames,
           top: context.getImageData(90, 0, 1, 1).data[0],
           center: context.getImageData(90, 160, 1, 1).data[0],
+          grainShades: new Set(stripe.filter((_, index) => index % 4 === 0))
+            .size,
         };
       } finally {
         renderer?.dispose();
@@ -243,6 +280,7 @@ test('renders five ASCII modes, deterministic morphs, and both fallbacks', async
   const gradient = results[2];
   expect(new Set(gradient?.modes).size).toBe(1);
   expect(gradient?.top).toBeGreaterThan(gradient?.center ?? 0);
+  expect(gradient?.grainShades).toBeGreaterThan(1);
 });
 
 test('draws localized status, progress, and a time-driven prompt on the export canvas', async ({

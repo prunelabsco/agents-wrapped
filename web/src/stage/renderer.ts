@@ -1,4 +1,5 @@
 import { getPalette, type Palette } from '../theme/palettes.js';
+import { createGrain } from './scene/grain.js';
 import { createAsciiShader, type ShaderFrame } from './shader/gl.js';
 
 export const stageWidth = 1080;
@@ -23,6 +24,7 @@ export function createRenderer(canvas: StageCanvas) {
       ? () => canvas.ownerDocument.createElement('canvas')
       : () => new OffscreenCanvas(1, 1);
   const shader = createAsciiShader(createCanvas);
+  const drawGrain = createGrain(context, createCanvas);
 
   function resize(cssWidth: number, pixelRatio = 1) {
     const width = Math.max(1, Math.round(cssWidth * Math.min(pixelRatio, 2)));
@@ -64,6 +66,7 @@ export function createRenderer(canvas: StageCanvas) {
         0,
       );
       if (!drawn) drawFallback(context, palette);
+      drawGrain?.(stageWidth, stageHeight);
       context.beginPath();
       draw(context, time, palette);
     } finally {
