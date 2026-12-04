@@ -89,12 +89,110 @@ test('renders the same frame when seeking on either canvas type', async ({
   }, '/src/stage/renderer.ts');
 
   for (const [first, earlier, repeated] of frames) {
-    expect(first?.slice(0, 4)).toEqual([13, 7, 5, 255]);
+    expect(first?.[3]).toBe(255);
     expect(first?.slice(-4)).toEqual([255, 255, 255, 255]);
     expect(earlier?.slice(-4)).toEqual([0, 0, 0, 255]);
     expect(repeated).toEqual(first);
   }
   expect(frames[0]).toEqual(frames[1]);
+});
+
+test('renders five ASCII modes, deterministic morphs, and both fallbacks', async ({
+  page,
+}) => {
+  await page.goto('/?demo');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const results = await page.evaluate(async (rendererUrl) => {
+    const { createRenderer }: typeof import('../../web/src/stage/renderer.ts') =
+      await import(rendererUrl);
+    const getContext = OffscreenCanvas.prototype.getContext;
+
+    return ['webgl2', 'webgl', 'gradient'].map((backend) => {
+      const attempts: string[] = [];
+      Object.defineProperty(OffscreenCanvas.prototype, 'getContext', {
+        value(this: OffscreenCanvas, type: string, options?: object) {
+          if (type === 'webgl2' || type === 'webgl') {
+            attempts.push(type);
+            if (
+              backend === 'gradient' ||
+              (backend === 'webgl' && type === 'webgl2')
+            )
+              return null;
+          }
+          return Reflect.apply(getContext, this, [type, options]);
+        },
+      });
+      const canvas = new OffscreenCanvas(180, 320);
+      const renderer = createRenderer(canvas);
+      try {
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context || !renderer)
+          throw new Error('Could not create shader test canvas');
+        const draw = () => {};
+        const signature = () => {
+          const { data } = context.getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+          );
+          let hash = 0;
+          for (const byte of data) hash = (Math.imul(hash, 31) + byte) | 0;
+          return hash;
+        };
+        const modes = ([0, 1, 2, 3, 4] as const).map((mode) => {
+          renderer.renderFrame(0, draw, { mode, time: 400 });
+          return signature();
+        });
+        const morph = [0, 300, 600, 300].map((time) => {
+          renderer.renderFrame(time, draw, { fromMode: 0, mode: 1, time: 400 });
+          return signature();
+        });
+        renderer.renderFrame(200, draw, {
+          fromMode: 0,
+          mode: 1,
+          time: 1600,
+          reducedMotion: true,
+        });
+        const reduced = signature();
+        renderer.renderFrame(0, draw, { mode: 0, time: 1200 });
+        const later = signature();
+        return {
+          attempts,
+          modes,
+          morph,
+          reduced,
+          later,
+          top: context.getImageData(90, 0, 1, 1).data[0],
+          center: context.getImageData(90, 160, 1, 1).data[0],
+        };
+      } finally {
+        renderer?.dispose();
+        Object.defineProperty(OffscreenCanvas.prototype, 'getContext', {
+          value: getContext,
+        });
+      }
+    });
+  }, '/src/stage/renderer.ts');
+
+  expect(results.map(({ attempts }) => attempts)).toEqual([
+    ['webgl2'],
+    ['webgl2', 'webgl'],
+    ['webgl2', 'webgl'],
+  ]);
+  for (const { modes, morph, reduced, later } of results.slice(0, 2)) {
+    expect(new Set(modes).size).toBe(5);
+    expect(morph[0]).toBe(modes[0]);
+    expect(morph[2]).toBe(modes[1]);
+    expect(morph[1]).toBe(morph[3]);
+    expect(morph[1]).not.toBe(modes[0]);
+    expect(morph[1]).not.toBe(modes[1]);
+    expect(reduced).toBe(modes[1]);
+    expect(later).not.toBe(modes[0]);
+  }
+  const gradient = results[2];
+  expect(new Set(gradient?.modes).size).toBe(1);
+  expect(gradient?.top).toBeGreaterThan(gradient?.center ?? 0);
 });
 
 test('draws localized status, progress, and a time-driven prompt on the export canvas', async ({

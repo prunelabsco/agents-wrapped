@@ -4,6 +4,8 @@ import type { Messages } from '../i18n/en';
 import { bindGestures } from '../player/gestures';
 import { A11yLayer } from './A11yLayer';
 import { drawStoryFrame } from './scene/bar';
+import { glyphFont, glyphs } from './shader/atlas';
+import type { ShaderMode } from './shader/gl';
 import {
   createRenderer,
   stageFont,
@@ -16,6 +18,7 @@ export interface StageSlide {
   id: string;
   a11y: string;
   status: string;
+  shaderMode?: ShaderMode;
   draw: (context: SceneContext, time: number) => void;
 }
 
@@ -62,6 +65,13 @@ export function Stage({
     if (!renderer) return;
 
     void document.fonts.load(stageFont).catch(() => undefined);
+    let activeRenderer = true;
+    void document.fonts.load(glyphFont, glyphs).then(
+      () => {
+        if (activeRenderer) renderer.refreshShaderAtlas();
+      },
+      () => undefined,
+    );
     const format = new Intl.NumberFormat(
       document.documentElement.lang || 'en',
       { useGrouping: false },
@@ -69,34 +79,47 @@ export function Stage({
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let slideId: string | undefined;
     let elapsed = 0;
+    let storyTime = 0;
+    let mode: ShaderMode | undefined;
+    let fromMode: ShaderMode | undefined;
     let previous: number | undefined;
 
     const tick = (now: number) => {
       const { slide: active, paused, position, total, prompt } = readFrame();
+      const delta = !paused && previous !== undefined ? now - previous : 0;
+      storyTime += delta;
       if (active.id !== slideId) {
         slideId = active.id;
+        fromMode = mode;
+        mode = active.shaderMode ?? 0;
         elapsed = 0;
-        previous = undefined;
+      } else {
+        elapsed += delta;
       }
-      if (!paused && previous !== undefined) elapsed += now - previous;
       previous = paused ? undefined : now;
       renderer.resize(target.clientWidth, window.devicePixelRatio);
-      renderer.renderFrame(elapsed, (context, time) => {
-        drawStoryFrame(context, time, {
-          draw: active.draw,
-          status: active.status,
-          prompt,
-          position,
-          total,
-          format,
-          reducedMotion: reducedMotion.matches,
-        });
-      });
+      const reduce = reducedMotion.matches;
+      renderer.renderFrame(
+        elapsed,
+        (context, time) => {
+          drawStoryFrame(context, time, {
+            draw: active.draw,
+            status: active.status,
+            prompt,
+            position,
+            total,
+            format,
+            reducedMotion: reduce,
+          });
+        },
+        { mode: mode ?? 0, fromMode, time: storyTime, reducedMotion: reduce },
+      );
       frame = requestAnimationFrame(tick);
     };
     let frame = requestAnimationFrame(tick);
 
     return () => {
+      activeRenderer = false;
       cancelAnimationFrame(frame);
       renderer.dispose();
     };

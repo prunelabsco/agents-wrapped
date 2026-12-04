@@ -1,4 +1,5 @@
 import { claudeVariantOne } from '../theme/palettes.js';
+import { createAsciiShader, type ShaderFrame } from './shader/gl.js';
 
 export const stageWidth = 1080;
 export const stageHeight = 1920;
@@ -13,17 +14,11 @@ export function createRenderer(canvas: StageCanvas) {
   const context = canvas.getContext('2d');
   if (!context) return;
 
-  const background =
+  const createCanvas =
     'ownerDocument' in canvas
-      ? canvas.ownerDocument.createElement('canvas')
-      : new OffscreenCanvas(1, 1);
-  const options = { alpha: false, antialias: false };
-  const candidate =
-    background.getContext('webgl2', options) ??
-    background.getContext('webgl', options);
-  const gl = candidate && 'clearColor' in candidate ? candidate : null;
-  const baseColor = claudeVariantOne.colors[0];
-  const rgb = Number.parseInt(baseColor.slice(1), 16);
+      ? () => canvas.ownerDocument.createElement('canvas')
+      : () => new OffscreenCanvas(1, 1);
+  const shader = createAsciiShader(createCanvas);
 
   function resize(cssWidth: number, pixelRatio = 1) {
     const width = Math.max(1, Math.round(cssWidth * Math.min(pixelRatio, 2)));
@@ -33,31 +28,27 @@ export function createRenderer(canvas: StageCanvas) {
     canvas.height = height;
   }
 
-  const renderFrame = (time: number, draw: Draw) => {
+  const renderFrame = (
+    time: number,
+    draw: Draw,
+    shaderFrame: ShaderFrame = { mode: 0 },
+  ) => {
     const { width, height } = canvas;
+    if (!width || !height) return;
     context.save();
     try {
       context.resetTransform();
       context.clearRect(0, 0, width, height);
 
-      if (gl && !gl.isContextLost()) {
-        if (background.width !== width || background.height !== height) {
-          background.width = width;
-          background.height = height;
-        }
-        gl.viewport(0, 0, width, height);
-        gl.clearColor(
-          (rgb >> 16) / 255,
-          ((rgb >> 8) & 255) / 255,
-          (rgb & 255) / 255,
-          1,
-        );
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        context.drawImage(background, 0, 0);
-      } else {
-        context.fillStyle = baseColor;
-        context.fillRect(0, 0, width, height);
+      if (
+        shader &&
+        (shader.canvas.width !== width || shader.canvas.height !== height)
+      ) {
+        shader.canvas.width = width;
+        shader.canvas.height = height;
       }
+      const drawn = shader?.draw(width, height, time, shaderFrame);
+      if (shader && drawn) context.drawImage(shader.canvas, 0, 0);
 
       context.setTransform(
         width / stageWidth,
@@ -67,6 +58,7 @@ export function createRenderer(canvas: StageCanvas) {
         0,
         0,
       );
+      if (!drawn) drawFallback(context);
       context.beginPath();
       draw(context, time);
     } finally {
@@ -77,16 +69,17 @@ export function createRenderer(canvas: StageCanvas) {
   return {
     resize,
     renderFrame,
-    dispose: () => gl?.getExtension('WEBGL_lose_context')?.loseContext(),
+    refreshShaderAtlas: () => shader?.refreshAtlas(),
+    dispose: () => shader?.dispose(),
   };
 }
 
-export function drawScaffold(context: SceneContext) {
+function drawFallback(context: SceneContext) {
   const { colors, glow } = claudeVariantOne;
   const background = context.createLinearGradient(0, 0, 0, stageHeight);
   background.addColorStop(0, colors[1]);
-  background.addColorStop(0.23, `${colors[1]}00`);
-  background.addColorStop(0.75, `${colors[1]}00`);
+  background.addColorStop(0.23, colors[0]);
+  background.addColorStop(0.75, colors[0]);
   background.addColorStop(1, colors[1]);
   context.fillStyle = background;
   context.fillRect(0, 0, stageWidth, stageHeight);
