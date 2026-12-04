@@ -1,3 +1,4 @@
+import type { AgentId } from '../../../src/shared/schema';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createEnergyReader, timedReaction } from '../audio/analyser';
 import { createLiveMusic } from '../audio/music';
@@ -23,8 +24,48 @@ import {
   stageWidth,
 } from './renderer';
 
+interface AgentFilter {
+  agents: AgentId[];
+  agent: AgentId | null;
+  select(agent: AgentId | null): void;
+}
+
+function AgentSelect({
+  filter,
+  messages,
+  label,
+}: {
+  filter: AgentFilter;
+  messages: Messages;
+  label: string;
+}) {
+  return (
+    <select
+      className={styles.viewerButton}
+      aria-label={label}
+      value={filter.agent ?? 'combined'}
+      onChange={(event) => {
+        const option = filter.agents.find(
+          (agent) => agent === event.currentTarget.value,
+        );
+        filter.select(option ?? null);
+      }}
+    >
+      <option key="combined" value="combined">
+        {messages.allAgents}
+      </option>
+      {filter.agents.map((agent) => (
+        <option key={agent} value={agent}>
+          {messages[agent]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function Stage({
   messages,
+  agentFilter,
   onLanguageToggle,
   onHideProjectsToggle,
   slide,
@@ -38,6 +79,7 @@ export function Stage({
   controls,
 }: {
   messages: Messages;
+  agentFilter?: AgentFilter;
   onLanguageToggle: () => void;
   onHideProjectsToggle: () => void;
   slide: SlideDef;
@@ -176,6 +218,7 @@ export function Stage({
     );
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let slideId: string | undefined;
+    let storyId: string | undefined;
     let elapsed = 0;
     let storyTime = 0;
     let mode: ShaderMode | undefined;
@@ -201,7 +244,15 @@ export function Stage({
         !paused && previous !== undefined
           ? (now - previous) * previousSpeed
           : 0;
-      storyTime += delta;
+      const story = slideProps.data.recap?.agents
+        .map(({ agent }) => agent)
+        .join('/');
+      if (storyId !== story) {
+        storyId = story;
+        storyTime = 0;
+        slideId = undefined;
+      } else storyTime += delta;
+
       if (active.id !== slideId) {
         slideId = active.id;
         fromMode = mode;
@@ -339,6 +390,13 @@ export function Stage({
             {messages.hideProjects}
           </button>
         ) : null}
+        {agentFilter ? (
+          <AgentSelect
+            filter={agentFilter}
+            messages={messages}
+            label={messages.agentFilter}
+          />
+        ) : null}
         {slideProps.data.recap ? (
           <button
             type="button"
@@ -357,20 +415,29 @@ export function Stage({
           onClose={() => setExportOpen(false)}
         />
       ) : null}
-      {isCard || slide.id === summarySlide.id ? (
+      {isCard || slide.id === summarySlide.id || (!canGoNext && agentFilter) ? (
         <div className={isCard ? styles.cardDownload : styles.summaryDownload}>
-          <button
-            type="button"
-            className={styles.viewerButton}
-            disabled={downloadState === 'pending'}
-            onClick={() => void download()}
-          >
-            {downloadState === 'pending'
-              ? messages.summaryDownloading
-              : isCard
-                ? messages.cardsDownload
-                : messages.summaryDownload}
-          </button>
+          {!canGoNext && agentFilter ? (
+            <AgentSelect
+              filter={agentFilter}
+              messages={messages}
+              label={messages.agentWrapped}
+            />
+          ) : null}
+          {isCard || slide.id === summarySlide.id ? (
+            <button
+              type="button"
+              className={styles.viewerButton}
+              disabled={downloadState === 'pending'}
+              onClick={() => void download()}
+            >
+              {downloadState === 'pending'
+                ? messages.summaryDownloading
+                : isCard
+                  ? messages.cardsDownload
+                  : messages.summaryDownload}
+            </button>
+          ) : null}
           {downloadState === 'error' ? (
             <p role="alert">{messages.summaryDownloadError}</p>
           ) : null}

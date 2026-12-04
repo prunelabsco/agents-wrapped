@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { AgentId, WrappedData } from '../../../src/shared/schema';
 import styles from '../app/App.module.css';
 import type { ViewerData } from '../app/DataContext';
 import type { Language } from '../i18n/detect';
@@ -8,6 +9,23 @@ import { Stage } from '../stage/Stage';
 import { getPalette } from '../theme/palettes';
 import type { PlaybackSpeed } from './SpeedControl';
 import type { Direction } from './gestures';
+
+function recapForAgent(recap: WrappedData | null, agent: AgentId | null) {
+  if (!recap || !agent) return recap;
+  const stats = recap.perAgent[agent];
+  const summary = recap.agents.find((entry) => entry.agent === agent);
+  if (!stats || !summary) return recap;
+
+  return {
+    ...recap,
+    agents: [summary],
+    combined: stats,
+    perAgent: { [agent]: stats },
+    multiAgent: undefined,
+    claudeChat: agent === 'claude' ? recap.claudeChat : undefined,
+    diagnostics: { ...recap.diagnostics, partial: summary.partial ?? false },
+  };
+}
 
 export function Player({
   messages,
@@ -24,14 +42,17 @@ export function Player({
   definitions: readonly SlideDef[];
   data: ViewerData;
 }) {
+  const [agent, setAgent] = useState<AgentId | null>(null);
   const [index, setIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const recap = recapForAgent(data.recap, agent);
   const view: ViewData = {
     ...data,
-    stats: data.recap?.combined ?? null,
+    recap,
+    stats: recap?.combined ?? null,
     speed,
   };
   const slides = selectSlides(definitions, view);
@@ -39,10 +60,17 @@ export function Player({
   const activeIndex = Math.min(index, last);
   const slide = slides[activeIndex];
   if (!slide) return null;
-  const palette = getPalette(
-    data.recap?.agents[0]?.agent,
-    slide.paletteVariant,
-  );
+  const palette = getPalette(recap?.agents[0]?.agent, slide.paletteVariant);
+
+  function selectAgent(next: AgentId | null) {
+    setAgent(next);
+    setIndex(0);
+    setSelectedChoice(null);
+    setPaused(false);
+    setHeld(false);
+  }
+
+  const agents = data.recap?.agents.map(({ agent }) => agent) ?? [];
 
   function move(direction: Direction) {
     setSelectedChoice(null);
@@ -55,6 +83,9 @@ export function Player({
     <main className={styles.layout} style={{ '--palette-glow': palette.glow }}>
       <Stage
         messages={messages}
+        agentFilter={
+          agents.length > 1 ? { agents, agent, select: selectAgent } : undefined
+        }
         onLanguageToggle={onLanguageToggle}
         onHideProjectsToggle={onHideProjectsToggle}
         slide={slide}

@@ -32,7 +32,14 @@ export const coverSlide: SlideDef = {
   energy: 0,
   a11y: (props) => {
     const { year, agents } = coverDetails(props);
-    return [props.t('title'), year, agents].filter(Boolean).join('. ');
+    return [
+      props.t('title'),
+      year,
+      agents,
+      props.data.recap?.diagnostics.partial && props.t('partialCoverage'),
+    ]
+      .filter(Boolean)
+      .join('. ');
   },
   status: (props) => formatSlideStatus(props, props.t('coverStatus')),
   draw: ({ context, palette, reducedMotion }, time, props) => {
@@ -91,5 +98,10 @@ export const coverSlide: SlideDef = {
         textWidth,
       );
     });
+    if (props.data.recap?.diagnostics.partial) {
+      context.font = '560 32px "JetBrains Mono Variable"';
+      context.fillStyle = palette.text;
+      context.fillText(props.t('partialCoverage'), center, 1360, textWidth);
+    }
   },
 };

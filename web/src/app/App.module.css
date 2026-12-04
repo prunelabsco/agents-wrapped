@@ -362,3 +362,15 @@
     monospace;
   cursor: pointer;
 }
+
+.viewerControls select {
+  max-inline-size: 120px;
+  min-block-size: 44px;
+}
+
+.summaryDownload {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}

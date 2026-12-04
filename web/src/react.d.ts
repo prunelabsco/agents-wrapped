@@ -88,10 +88,12 @@ declare module 'react/jsx-runtime' {
       h2: { children?: string };
       img: { src?: string; alt: string };
       select: {
+        className?: string;
+        'aria-label'?: string;
         value: string;
         disabled?: boolean;
         onChange: (event: { currentTarget: HTMLSelectElement }) => void;
-        children?: Element[];
+        children?: (Element | Element[])[];
       };
       option: { key: string; value: string; children?: string };
       progress: { max: number; value: number; 'aria-label'?: string };
