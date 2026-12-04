@@ -43,7 +43,7 @@ export async function startServer(
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; font-src 'self' data:; img-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",
+      "default-src 'self'; script-src 'self'; font-src 'self' data:; img-src 'self' blob: data:; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",
     );
     if (
       request.headers.host !== origin.host ||
