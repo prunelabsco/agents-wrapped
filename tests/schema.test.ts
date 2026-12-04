@@ -53,6 +53,22 @@ it('validates a v1 aggregate and rejects a malformed histogram', () => {
       combined: { ...stats, hourHistogram: [0] },
     }).success,
   ).toBe(false);
+  for (const percent of [0, -1, 100.1]) {
+    expect(
+      wrappedDataSchema.safeParse({
+        ...data,
+        combined: { ...stats, topPercent: { percent } },
+      }).success,
+    ).toBe(false);
+  }
+  for (const percent of [0.1, 5, 100]) {
+    expect(
+      wrappedDataSchema.parse({
+        ...data,
+        combined: { ...stats, topPercent: { percent } },
+      }).combined.topPercent,
+    ).toEqual({ percent });
+  }
 });
 
 it('exports bundled demo and scanned fixture data through the CLI', async () => {

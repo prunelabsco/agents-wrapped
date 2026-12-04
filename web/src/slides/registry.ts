@@ -21,6 +21,11 @@ import { skillsSlide } from './core/Skills';
 import { toolsSlide } from './core/Tools';
 import { useCasesSlide } from './core/UseCases';
 import { languagesSlide } from './core/Languages';
+import { clockSlide } from './core/Clock';
+import { bigDaySlide } from './core/BigDay';
+import { receiptsSlide } from './core/Receipts';
+import { valueSlide } from './core/Value';
+import { topPercentSlide } from './core/TopPercent';
 
 export interface ViewData {
   recap: WrappedData | null;
@@ -75,6 +80,11 @@ export const slideRegistry = [
   toolsSlide,
   useCasesSlide,
   languagesSlide,
+  clockSlide,
+  bigDaySlide,
+  receiptsSlide,
+  valueSlide,
+  topPercentSlide,
 ] as const;
 
 export function selectSlides(slides: readonly SlideDef[], data: ViewData) {

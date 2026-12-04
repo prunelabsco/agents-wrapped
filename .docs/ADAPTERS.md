@@ -135,6 +135,7 @@ interface YearStats {
   places: Ranked[];             // Coding Place
   tokens: TokenUsage;
   valueUsd?: { amount: number; pricingDate: string }; // perkiraan
+  topPercent?: { percent: number }; // perkiraan top %, 0 < percent <= 100
   months: MonthStory[];         // untuk Time Machine, 12 item
   persona?: Persona;           // hanya jika hasil heuristik tersedia
   devAge?: DevAge;

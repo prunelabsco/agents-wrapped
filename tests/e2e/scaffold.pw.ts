@@ -21,6 +21,14 @@ const loadDemoRecap = () =>
     () => {},
   );
 
+const emptyTokenUsage = {
+  input: 0,
+  output: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+  reasoning: 0,
+};
+
 test.use({ locale: 'id-ID', deviceScaleFactor: 3, hasTouch: true });
 
 test('uses the browser language unless a supported override is present', () => {
@@ -175,7 +183,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/12']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/16']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -187,7 +195,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/12']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/16']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -196,8 +204,14 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(canvas).toHaveAccessibleName(`${en.title}. 2026. ${en.claude}`);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.getByRole('group', { name: en.title }).press('ArrowRight');
+  const demoStage = page.getByRole('group', { name: en.title });
+  await demoStage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(en.introTitle);
+  for (let position = 2; position < 16; position++) {
+    await demoStage.press('ArrowRight');
+  }
+  await expect(canvas).toHaveAccessibleName(/^Estimated API value/);
+  await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
 
   const recap = await loadDemoRecap();
   let recapRequests = 0;
@@ -885,6 +899,9 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
   const recap = await loadDemoRecap();
   const stats = {
     ...recap.combined,
+    bigDay: undefined,
+    valueUsd: undefined,
+    tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
     calendar: Array<number>(365).fill(0),
@@ -924,6 +941,10 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
   await next.tap();
   await next.tap();
   await expect(page.getByRole('img')).toHaveAccessibleName(/Prompt words/);
+  await next.tap();
+  await expect(page.getByRole('img')).toHaveAccessibleName(
+    'Activity by hour. Peak activity at 00:00 and 01:00',
+  );
   await expect(next).toBeDisabled();
 });
 
@@ -945,6 +966,9 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   const rank = (label: string, count: number) => ({ key: label, label, count });
   const combined = {
     ...recap.combined,
+    bigDay: undefined,
+    valueUsd: undefined,
+    tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
     hours: 0,
@@ -1060,6 +1084,9 @@ test('renders skills, tool calls, prompt categories, and language references in 
   });
   const combined = {
     ...recap.combined,
+    bigDay: undefined,
+    valueUsd: undefined,
+    tokens: emptyTokenUsage,
     firstPrompt: undefined,
     activeDays: 0,
     hours: 0,
@@ -1174,4 +1201,186 @@ test('renders skills, tool calls, prompt categories, and language references in 
     'File references by language. TypeScript: 3. Python: 1',
   );
   await expect(next).toBeDisabled();
+});
+
+test('shows activity and token estimates in registry order in both languages', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  const demo = await loadDemoRecap();
+  const tokens = {
+    input: 4000,
+    output: 1000,
+    cacheRead: 3000,
+    cacheWrite: 2000,
+    reasoning: 250,
+  };
+  const blank: WrappedData['combined'] = {
+    ...demo.combined,
+    firstPrompt: undefined,
+    activeDays: 0,
+    calendar: Array<number>(366).fill(0),
+    hours: 0,
+    promptWords: 0,
+    hourHistogram: Array<number>(24).fill(0),
+    models: [],
+    projects: [],
+    skills: [],
+    tools: [],
+    useCases: [],
+    languages: [],
+    bigDay: undefined,
+    tokens: emptyTokenUsage,
+    valueUsd: undefined,
+    topPercent: undefined,
+  };
+  const combined: WrappedData['combined'] = {
+    ...blank,
+    hourHistogram: blank.hourHistogram.map((_, hour) =>
+      hour === 0 || hour === 23 ? 10 : hour === 6 ? 5 : 0,
+    ),
+    bigDay: { date: '2024-02-29', events: 1250 },
+    tokens,
+    valueUsd: { amount: 0.004, pricingDate: '2026-12-04' },
+    topPercent: { percent: 5 },
+  };
+  const recap = { ...demo, year: 2024, combined };
+  const zero = {
+    ...blank,
+    bigDay: { date: '2024-02-29', events: 0 },
+    valueUsd: { amount: 0, pricingDate: '2026-12-04' },
+  };
+  for (const [key, stats] of Object.entries({
+    annual: combined,
+    zero,
+    unpriced: { ...blank, tokens },
+  })) {
+    await page.route(`**/api/data?t=${key}`, (route) =>
+      route.fulfill({ json: { ...recap, combined: stats } }),
+    );
+  }
+  const canvas = page.getByRole('img');
+  for (const lang of ['en', 'id'] as const) {
+    const next = page.getByRole('button', {
+      name: lang === 'en' ? en.nextSlide : id.nextSlide,
+    });
+    await page.goto(`/?t=annual&lang=${lang}`);
+    await next.tap();
+    const names =
+      lang === 'en'
+        ? [
+            /^Activity by hour\. Peak activity at 00:00 and 23:00$/,
+            /^Busiest day\. February 29, 2024\. 1,250 events$/,
+            /Of which reasoning: 250.*Total tokens: 10,000$/,
+            /Estimated API value\. < USD\s0\.01\. API rates as of December 4, 2026$/,
+            /^Estimated ranking\. Top 5%\. Based on a static usage benchmark$/,
+          ]
+        : [
+            /^Aktivitas per jam\. Aktivitas tertinggi pukul 00[.:]00 dan 23[.:]00$/,
+            /^Hari tersibuk\. 29 Februari 2024\. 1\.250 aktivitas$/,
+            /Termasuk penalaran: 250.*Total token: 10\.000$/,
+            /Perkiraan nilai API\. < USD\s0,01\. Tarif API per 4 Desember 2026$/,
+            /^Perkiraan peringkat\. Top 5%\. Berdasarkan tolok ukur penggunaan statis$/,
+          ];
+    for (const name of names) {
+      await next.tap();
+      await expect(canvas).toHaveAccessibleName(name);
+    }
+    await expect(next).toBeDisabled();
+  }
+
+  const frames = await page.evaluate(
+    async ({ combined, registryUrl, paletteUrl, i18nUrl, labels }) => {
+      const { slideRegistry } = await import(registryUrl);
+      const { getPalette } = await import(paletteUrl);
+      const { id } = await import(i18nUrl);
+      return slideRegistry
+        .slice(-5)
+        .map((slide: (typeof slideRegistry)[number], index: number) => {
+          const context = new OffscreenCanvas(1080, 1920).getContext('2d')!;
+          const palette = getPalette('claude', slide.paletteVariant);
+          const render = (time: number, reducedMotion: boolean) => {
+            const text: string[] = [];
+            const bars: number[] = [];
+            const moveTo = context.moveTo.bind(context);
+            const lineTo = context.lineTo.bind(context);
+            let startX = 0;
+            let startY = 0;
+            context.moveTo = (x, y) => {
+              startX = x;
+              startY = y;
+              moveTo(x, y);
+            };
+            context.lineTo = (x, y) => {
+              if (context.lineWidth > 3)
+                bars.push(Math.hypot(x - startX, y - startY));
+              lineTo(x, y);
+            };
+            context.fillText = (value) => {
+              if (context.globalAlpha === 1) text.push(value);
+            };
+            slide.draw({ context, palette, reducedMotion }, time, {
+              data: {
+                stats: combined,
+                recap: null,
+                hideProjects: false,
+                speed: 1,
+              },
+              locale: 'id',
+              t: (key: keyof typeof id) => id[key],
+            });
+            context.moveTo = moveTo;
+            context.lineTo = lineTo;
+            return { text, bars };
+          };
+          const first = render(0, true);
+          return {
+            first,
+            final: render(3500, false),
+            hasValue: first.text.includes(labels[index] ?? ''),
+          };
+        });
+    },
+    {
+      combined,
+      registryUrl: '/src/slides/registry.ts',
+      paletteUrl: renderModules.paletteUrl,
+      i18nUrl: '/src/i18n/id.ts',
+      labels: [
+        '00',
+        '1.250',
+        'Total token: 10.000',
+        '< USD\u00a00,01',
+        'Top 5%',
+      ],
+    },
+  );
+  expect(frames).toHaveLength(5);
+  for (const frame of frames) {
+    expect(frame.first).toEqual(frame.final);
+    expect(frame.hasValue).toBe(true);
+  }
+  expect(frames[0].first.bars).toHaveLength(3);
+  expect(frames[0].first.bars[0] / frames[0].first.bars[1]).toBeCloseTo(2);
+  expect(frames[0].first.bars[2]).toBeCloseTo(frames[0].first.bars[0]);
+
+  const next = page.getByRole('button', { name: en.nextSlide });
+  await page.goto('/?t=zero&lang=en');
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName(en.introTitle);
+  await expect(next).toBeDisabled();
+  await page.goto('/?t=unpriced&lang=en');
+  await next.tap();
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName(
+    /Token receipt.*Total tokens: 10,000$/,
+  );
+  await expect(next).toBeDisabled();
+  expect(errors).toEqual([]);
 });

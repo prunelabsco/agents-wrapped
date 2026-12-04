@@ -62,7 +62,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] FirstPrompt, Days, Quiz, Hours, Words
 - [x] ModelTease, Model, Projects, Chat (kondisional)
 - [x] Skills, Tools, UseCases, Languages
-- [ ] Clock, BigDay, Receipts, Value, TopPercent
+- [x] Clock, BigDay, Receipts, Value, TopPercent
 - [ ] PersonaTease, Persona, Summary (+ PNG 1080x1920)
 - [ ] Heuristik persona, use case, top % + test
 - [ ] Toggle sembunyikan nama project (alias)

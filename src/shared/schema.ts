@@ -131,6 +131,7 @@ const yearStatsSchema = z.object({
     .object({ amount: z.number().nonnegative(), pricingDate: z.iso.date() })
     .optional(),
   months: z.array(monthStorySchema).length(12),
+  topPercent: z.object({ percent: z.number().gt(0).max(100) }).optional(),
   persona: personaSchema.optional(),
   devAge: devAgeSchema.optional(),
   twin: agentTwinSchema.optional(),
