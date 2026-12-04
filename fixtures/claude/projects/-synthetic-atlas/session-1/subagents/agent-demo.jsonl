@@ -1,0 +1,2 @@
+{"sessionId":"session-5","cwd":"/synthetic/atlas","entrypoint":"cli","isSidechain":true,"type":"user","timestamp":"2026-01-29T12:00:00.000Z","message":{"content":"Review the demo."}}
+{"sessionId":"session-5","cwd":"/synthetic/atlas","entrypoint":"cli","isSidechain":true,"type":"assistant","timestamp":"2026-01-29T12:01:00.000Z","message":{"id":"msg-5","model":"claude-haiku","usage":{"input_tokens":10,"output_tokens":3,"cache_read_input_tokens":2,"cache_creation_input_tokens":1},"content":[]}}

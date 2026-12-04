@@ -29,7 +29,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 ## Fase 1: Data bersama + adapter Claude
 
 - [x] Tipe `NormalizedEvent`, `AgentAdapter`, skema zod `WrappedData` (ADAPTERS.md §1)
-- [ ] Fixture Claude palsu (5 sesi, 2 project, 3 model, subagent, satu baris rusak)
+- [x] Fixture Claude palsu (5 sesi, 2 project, 3 model, subagent, satu baris rusak)
 - [ ] Adapter Claude: transcript JSONL, streaming, dedup `message.id`
 - [ ] Cadangan `history.jsonl` + `stats-cache.json`, flag `partial`
 - [ ] Opsional `--claude-export` zip

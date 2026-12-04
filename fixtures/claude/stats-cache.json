@@ -1,0 +1,15 @@
+{
+  "dailyActivity": [
+    {
+      "date": "2026-01-04",
+      "messageCount": 12,
+      "sessionCount": 2,
+      "toolCallCount": 5
+    },
+    {
+      "date": "2026-01-25",
+      "messageCount": 90,
+      "sessionCount": 9
+    }
+  ]
+}
