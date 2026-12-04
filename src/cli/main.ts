@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { Command, InvalidArgumentError, Option } from 'commander';
+import openBrowser from 'open';
 import { adapters } from '../adapters/registry.ts';
 import { agentIdSchema, type AgentId } from '../shared/schema.ts';
 import { scan } from './scan.ts';
+import { startServer } from './server.ts';
 
 function parseInteger(value: string, max: number): number {
   const number = Number(value);
@@ -56,7 +59,17 @@ const program = new Command()
 
 program.parse();
 
-const { agent, claudeExport, demo, json, lang, year } = program.opts<{
+const {
+  agent,
+  claudeExport,
+  demo,
+  hideProjects,
+  json,
+  lang,
+  open,
+  port,
+  year,
+} = program.opts<{
   agent?: AgentId[];
   claudeExport?: string;
   demo?: boolean;
@@ -96,10 +109,19 @@ try {
       flag: 'wx',
       mode: 0o600,
     });
-  } else if (demo) {
-    console.log(lang ? `/?demo&lang=${lang}` : '/?demo');
   } else {
-    console.log(`Recap ready for ${year}. Use --json <file> to save it.`);
+    const webRoot = fileURLToPath(new URL('./web/', import.meta.url));
+    const { url, closed } = await startServer(data, { webRoot, port });
+    if (demo) url.searchParams.set('demo', '');
+    if (lang) url.searchParams.set('lang', lang);
+    if (hideProjects) url.searchParams.set('hideProjects', '1');
+    console.log(url.href);
+    if (open) {
+      await openBrowser(url.href).catch(() => {
+        console.error('Could not open the browser. Open the URL above.');
+      });
+    }
+    await closed;
   }
 } catch (error) {
   program.error(

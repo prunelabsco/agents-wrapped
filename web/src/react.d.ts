@@ -1,5 +1,11 @@
 // React 19 ships without declarations. These cover the APIs used by the scaffold.
 declare module 'react' {
+  import type { JSX } from 'react/jsx-runtime';
+
+  export function createContext<T>(defaultValue: T): {
+    Provider(props: { value: T; children?: JSX.Element }): JSX.Element;
+  };
+
   export interface RefObject<T> {
     current: T;
   }

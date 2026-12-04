@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { scan } from '../src/cli/scan.ts';
+import { startServer } from '../src/cli/server.ts';
 import { wrappedDataSchema, type YearStats } from '../src/shared/schema.ts';
 
 it('validates a v1 aggregate and rejects a malformed histogram', () => {
@@ -129,3 +131,62 @@ it('exports bundled demo and scanned fixture data through the CLI', async () => 
     await rm(directory, { recursive: true, force: true });
   }
 }, 15_000);
+
+it('serves a synthetic recap through token-protected routes and shuts down', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'agents-wrapped-server-'));
+  try {
+    await mkdir(join(directory, 'assets'));
+    await writeFile(
+      join(directory, 'index.html'),
+      '<script src="./assets/app.js"></script>',
+    );
+    await writeFile(join(directory, 'assets/app.js'), 'export {};');
+    const data = await scan(
+      { range: { year: 2026 }, agents: ['claude'], demo: true },
+      { home: directory, envVars: {} },
+      () => {},
+    );
+    const viewer = await startServer(data, { webRoot: directory });
+    try {
+      expect(viewer.url.hostname).toBe('127.0.0.1');
+      const endpoint = new URL('/api/data', viewer.url);
+      expect((await fetch(endpoint)).status).toBe(403);
+      endpoint.search = viewer.url.search;
+      expect(
+        (await fetch(endpoint, { headers: { Origin: 'http://example.test' } }))
+          .status,
+      ).toBe(403);
+      expect(await (await fetch(endpoint)).json()).toEqual(
+        JSON.parse(JSON.stringify(data)),
+      );
+
+      const index = await fetch(viewer.url);
+      expect(index.headers.get('cache-control')).toBe('no-store');
+      const script = /src="([^"]+)"/u.exec(await index.text())?.[1];
+      expect(script).toBeDefined();
+      expect((await fetch(new URL('/assets/app.js', viewer.url))).status).toBe(
+        403,
+      );
+      const asset = await fetch(new URL(script ?? '', viewer.url));
+      expect(asset.headers.get('content-type')).toContain('javascript');
+      expect(await asset.text()).toBe('export {};');
+
+      const done = new URL('/api/done', viewer.url);
+      expect((await fetch(done, { method: 'POST' })).status).toBe(403);
+      done.search = viewer.url.search;
+      expect((await fetch(done)).status).toBe(405);
+      expect((await fetch(done, { method: 'POST' })).status).toBe(204);
+      await viewer.closed;
+      await expect(fetch(viewer.url)).rejects.toThrow();
+    } finally {
+      viewer.stop();
+      await viewer.closed;
+    }
+
+    const idle = await startServer(data, { webRoot: directory, idleMs: 25 });
+    await idle.closed;
+    await expect(fetch(idle.url)).rejects.toThrow();
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

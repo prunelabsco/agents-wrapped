@@ -41,7 +41,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Normalisasi tools, places, models, languages
 - [x] `pricing.ts` dengan tanggal harga
 - [x] CLI flag lengkap, `--json`, `--demo`
-- [ ] Server lokal: 127.0.0.1, port acak, token, `/api/done`, idle timeout
+- [x] Server lokal: 127.0.0.1, port acak, token, `/api/done`, idle timeout
 - [ ] Test: aggregator dengan fixture menghasilkan angka yang diharapkan
 
 ## Fase 3: Player + visual dasar
