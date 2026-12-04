@@ -9,6 +9,7 @@ export const id = {
   completePrompt: 'selesai',
   previousSlide: 'Slide sebelumnya',
   nextSlide: 'Slide berikutnya',
+  playbackSpeed: 'Kecepatan putar',
   targetLanguage: 'English',
   switchLanguage: 'English (ganti bahasa)',
 } satisfies Messages;

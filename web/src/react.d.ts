@@ -17,6 +17,7 @@ declare module 'react' {
   export function useEffectEvent<T extends (...args: never[]) => unknown>(
     callback: T,
   ): T;
+  export function useId(): string;
   export function useEffect(
     effect: () => void | (() => void),
     dependencies: readonly unknown[],
@@ -43,7 +44,7 @@ declare module 'react/jsx-runtime' {
         className?: string;
         ref?: RefObject<HTMLDivElement | null>;
         children?: Element | Element[];
-        role?: 'group';
+        role?: 'group' | 'radiogroup';
         tabIndex?: number;
         'aria-label'?: string;
       };
@@ -55,6 +56,18 @@ declare module 'react/jsx-runtime' {
         tabIndex?: number;
         'aria-label'?: string;
         'aria-disabled'?: boolean;
+      };
+      label: {
+        key?: string | number;
+        className?: string;
+        children?: (Element | string)[];
+      };
+      input: {
+        className?: string;
+        type: 'radio';
+        name: string;
+        checked: boolean;
+        onChange: () => void;
       };
       p: {
         className?: string;

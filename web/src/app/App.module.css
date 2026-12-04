@@ -41,12 +41,21 @@
   cursor: default;
 }
 
-.languageToggle {
+.viewerControls {
   position: absolute;
   inset-block-start: 8%;
   inset-inline-end: 4%;
-  min-block-size: 44px;
-  padding-inline: 12px;
+  inset-inline-start: 4%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.languageToggle,
+.speedControl {
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
@@ -55,12 +64,43 @@
     600 0.75rem 'JetBrains Mono Variable',
     ui-monospace,
     monospace;
+  pointer-events: auto;
+}
+
+.languageToggle {
+  min-block-size: 44px;
+  padding-inline: 12px;
   cursor: pointer;
+}
+
+.speedControl {
+  display: flex;
+}
+
+.speedOption {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.speedOption:has(:checked) {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
 }
 
 .languageToggle:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.speedOption:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }
 
 .stage:focus-visible,

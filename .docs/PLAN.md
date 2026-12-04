@@ -53,7 +53,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Palet per agent + varian, token CSS
 - [x] Grain, fx sebagai fungsi waktu: typeText, countUp, decode, stagger
 - [x] i18n: pilih bahasa otomatis, `--lang`, tombol ganti bahasa
-- [ ] Kontrol kecepatan, `prefers-reduced-motion`
+- [x] Kontrol kecepatan, `prefers-reduced-motion`
 - [ ] Registry slide + `when()`
 - [ ] Slide Cover + Intro jalan dengan data demo
 

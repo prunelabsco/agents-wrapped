@@ -458,9 +458,10 @@ test('draws localized status, progress, and a time-driven prompt on the export c
   }
 });
 
-test('navigates and pauses the stage through its overlay and keyboard', async ({
+test('navigates, pauses, and changes playback speed with reduced motion support', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   const moduleUrls: string[] = [];
   page.on('request', (request) => {
     if (request.resourceType() === 'script') moduleUrls.push(request.url());
@@ -500,8 +501,7 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
               status: a11y,
               paletteVariant,
               draw: (context: CanvasRenderingContext2D, time: number) => {
-                context.fillStyle = `rgb(${Math.floor(time / 8) % 256}, 0, 0)`;
-                context.fillRect(0, 0, 1080, 1920);
+                context.canvas.dataset.elapsed = String(time);
               },
             }),
           ),
@@ -518,16 +518,22 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
   );
 
   const live = page.locator('[aria-live="polite"]');
+  const stage = page.getByRole('group', { name: en.title });
+  const canvas = page.locator('canvas');
   const previous = page.getByRole('button', { name: en.previousSlide });
   const next = page.getByRole('button', { name: en.nextSlide });
-  const readFrame = () =>
-    page
-      .locator('canvas')
-      .evaluate(
-        (canvas: HTMLCanvasElement) =>
-          canvas.getContext('2d')?.getImageData(0, 0, 1, 1).data[0],
-      );
+  const speedControl = page.getByRole('radiogroup', { name: en.playbackSpeed });
+  const slow = speedControl.getByRole('radio', { name: '0.75×' });
+  const normal = speedControl.getByRole('radio', { name: '1×' });
+  const fast = speedControl.getByRole('radio', { name: '1.5×' });
+  const readFrame = async () =>
+    Number(await canvas.getAttribute('data-elapsed'));
+  const advance = async (ms: number) => {
+    await page.clock.runFor(ms);
+    return readFrame();
+  };
   await expect(live).toHaveText('Synthetic first slide');
+  await expect(normal).toBeChecked();
   await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#3d7bff');
   await expect(previous).toBeDisabled();
   await next.tap();
@@ -552,8 +558,16 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
   await page.keyboard.press('Space');
   await page.clock.runFor(50);
   const pausedFrame = await readFrame();
+  await page.getByText('1.5×', { exact: true }).tap();
+  await expect(fast).toBeChecked();
+  await expect(live).toHaveText('Synthetic second slide');
   await page.getByRole('button', { name: en.switchLanguage }).tap();
   await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
+  await expect(
+    page
+      .getByRole('radiogroup', { name: id.playbackSpeed })
+      .getByRole('radio', { name: '1.5×' }),
+  ).toBeChecked();
   await expect(live).toHaveText('Synthetic second slide');
   await page.clock.runFor(150);
   expect(await readFrame()).toBe(pausedFrame);
@@ -575,4 +589,63 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
   await expect(live).toHaveText('Synthetic second slide');
   await previous.click();
   await expect(live).toHaveText('Synthetic first slide');
+
+  const wallTime = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(wallTime + 2000);
+  await normal.press('Space');
+  await expect(normal).toBeChecked();
+  const atNormal = await advance(32);
+  const beforeSlow = await advance(160);
+  expect(beforeSlow - atNormal).toBe(160);
+
+  await normal.press('ArrowLeft');
+  await expect(slow).toBeChecked();
+  const atSlow = await advance(16);
+  expect(atSlow - beforeSlow).toBe(16);
+  const beforePause = await advance(160);
+  expect(beforePause - atSlow).toBe(120);
+
+  await stage.press('Space');
+  expect(await advance(160)).toBe(beforePause);
+  await fast.press('Space');
+  await expect(fast).toBeChecked();
+  expect(await advance(160)).toBe(beforePause);
+  await stage.press('Space');
+  expect(await advance(16)).toBe(beforePause);
+  expect((await advance(160)) - beforePause).toBe(240);
+
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await stage.press('ArrowRight');
+  await expect(live).toHaveText('Synthetic second slide');
+  await advance(16);
+  const beforeReducedMotion = await advance(400);
+  expect(beforeReducedMotion).toBe(600);
+
+  const cursorColor = () =>
+    canvas.evaluate((element: HTMLCanvasElement, prompt) => {
+      const context = element.getContext('2d');
+      if (!context) throw new Error('Missing 2D context');
+      context.save();
+      context.font =
+        '600 35px "JetBrains Mono Variable", ui-monospace, monospace';
+      const x = 134 + context.measureText(prompt).width;
+      context.restore();
+      const { data } = context.getImageData(
+        Math.floor((x * element.width) / 1080),
+        Math.floor((1814 * element.height) / 1920),
+        1,
+        1,
+      );
+      return Array.from(data);
+    }, en.completePrompt);
+
+  const hiddenCursor = await cursorColor();
+  const visibleCursor = [183, 155, 255, 255];
+  expect(hiddenCursor).not.toEqual(visibleCursor);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await advance(16)) - beforeReducedMotion).toBe(24);
+  expect(await cursorColor()).toEqual(visibleCursor);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await advance(16);
+  expect(await cursorColor()).toEqual(hiddenCursor);
 });

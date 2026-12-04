@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import styles from '../app/App.module.css';
 import type { Language } from '../i18n/detect';
 import type { Messages } from '../i18n/en';
+import { SpeedControl, type PlaybackSpeed } from '../player/SpeedControl';
 import { bindGestures } from '../player/gestures';
 import type { Palette, PaletteVariant } from '../theme/palettes';
 import { A11yLayer } from './A11yLayer';
@@ -32,6 +33,8 @@ export function Stage({
   slide,
   palette,
   paused,
+  speed,
+  onSpeedChange,
   position,
   total,
   controls,
@@ -42,6 +45,8 @@ export function Stage({
   slide: StageSlide;
   palette: Palette;
   paused: boolean;
+  speed: PlaybackSpeed;
+  onSpeedChange: (speed: PlaybackSpeed) => void;
   position: number;
   total: number;
   controls: Parameters<typeof bindGestures>[1];
@@ -56,6 +61,7 @@ export function Stage({
     slide,
     palette,
     paused,
+    speed,
     position,
     total,
     prompt,
@@ -91,18 +97,24 @@ export function Stage({
     let mode: ShaderMode | undefined;
     let fromMode: ShaderMode | undefined;
     let previous: number | undefined;
+    let previousSpeed: PlaybackSpeed = 1;
 
     const tick = (now: number) => {
       const {
         slide: active,
         palette,
         paused,
+        speed,
         position,
         total,
         prompt,
         format,
       } = readFrame();
-      const delta = !paused && previous !== undefined ? now - previous : 0;
+      // A new speed applies from this frame onward.
+      const delta =
+        !paused && previous !== undefined
+          ? (now - previous) * previousSpeed
+          : 0;
       storyTime += delta;
       if (active.id !== slideId) {
         slideId = active.id;
@@ -113,6 +125,7 @@ export function Stage({
         elapsed += delta;
       }
       previous = paused ? undefined : now;
+      previousSpeed = speed;
       renderer.resize(target.clientWidth, window.devicePixelRatio);
       const reduce = reducedMotion.matches;
       renderer.renderFrame(
@@ -181,14 +194,21 @@ export function Stage({
           tabIndex={canGoNext ? 0 : -1}
         />
       </div>
-      <button
-        type="button"
-        className={styles.languageToggle}
-        aria-label={messages.switchLanguage}
-        onClick={onLanguageToggle}
-      >
-        {messages.targetLanguage}
-      </button>
+      <div className={styles.viewerControls}>
+        <SpeedControl
+          label={messages.playbackSpeed}
+          speed={speed}
+          onChange={onSpeedChange}
+        />
+        <button
+          type="button"
+          className={styles.languageToggle}
+          aria-label={messages.switchLanguage}
+          onClick={onLanguageToggle}
+        >
+          {messages.targetLanguage}
+        </button>
+      </div>
       <A11yLayer text={slide.a11y} className={styles.visuallyHidden} />
     </div>
   );

@@ -7,6 +7,7 @@ export const en = {
   completePrompt: 'done',
   previousSlide: 'Previous slide',
   nextSlide: 'Next slide',
+  playbackSpeed: 'Playback speed',
   targetLanguage: 'Bahasa Indonesia',
   switchLanguage: 'Bahasa Indonesia (switch language)',
 };

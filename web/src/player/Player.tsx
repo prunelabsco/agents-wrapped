@@ -5,6 +5,7 @@ import type { Language } from '../i18n/detect';
 import type { Messages } from '../i18n/en';
 import { Stage, type StageSlide } from '../stage/Stage';
 import { getPalette } from '../theme/palettes';
+import type { PlaybackSpeed } from './SpeedControl';
 import type { Direction } from './gestures';
 
 export function Player({
@@ -23,6 +24,7 @@ export function Player({
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const last = slides.length - 1;
   const activeIndex = Math.min(index, last);
   const slide = slides[activeIndex];
@@ -44,6 +46,8 @@ export function Player({
         slide={slide}
         palette={palette}
         paused={paused || held}
+        speed={speed}
+        onSpeedChange={setSpeed}
         position={activeIndex + 1}
         total={slides.length}
         controls={{
