@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command, Option } from 'commander';
+import { readClaudeExport } from '../adapters/claude/chat-export.ts';
 
 const program = new Command()
   .name('agents-wrapped')
@@ -10,11 +11,28 @@ const program = new Command()
       'id',
     ]),
   )
+  .option(
+    '--claude-export <zip>',
+    'Summarize a Claude.ai export for the current year',
+  )
   .option('--demo', 'Print the scaffold demo path');
 
 program.parse();
 
-const { demo, lang } = program.opts<{ demo?: boolean; lang?: 'en' | 'id' }>();
+const { claudeExport, demo, lang } = program.opts<{
+  claudeExport?: string;
+  demo?: boolean;
+  lang?: 'en' | 'id';
+}>();
 if (demo) {
   console.log(lang ? `/?demo&lang=${lang}` : '/?demo');
+} else if (claudeExport) {
+  const stats = await readClaudeExport(
+    claudeExport,
+    { year: new Date().getFullYear() },
+    (diagnostic) => {
+      program.error(diagnostic.message);
+    },
+  );
+  if (stats) console.log(JSON.stringify(stats));
 }

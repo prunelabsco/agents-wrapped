@@ -158,7 +158,7 @@ interface YearStats {
 **Lokasi**
 - Transcript utama: `~/.claude/projects/<cwd-diencode>/<sessionId>.jsonl` (subagent bisa ada di subfolder, baca rekursif).
 - Cadangan: `~/.claude/history.jsonl` (daftar prompt per project) dan `~/.claude/stats-cache.json` (statistik harian) untuk hari yang transcript-nya sudah dihapus.
-- Opsional: export zip claude.ai lewat `--claude-export <path.zip>` (berisi `conversations.json`).
+- Opsional: export zip claude.ai lewat `--claude-export <path.zip>`. Baca `conversations.json` di dalam arsip tanpa mengekstraknya ke disk. Ringkasan berisi `{ conversations, messages }` untuk tahun target. Percakapan dihitung jika dibuat pada tahun target atau punya pesan pada tahun target.
 
 **Bentuk baris JSONL yang dipakai fixture sintetis**
 - Field umum: `type` (`user` | `assistant` | `summary` | `system`), `timestamp`, `sessionId`, `cwd`, `gitBranch`, `version`, `entrypoint`, `isSidechain`.
