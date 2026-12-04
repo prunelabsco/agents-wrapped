@@ -52,7 +52,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Shader: port shader demo v3 ke WebGL2, 5 mode, morph antar mode, fallback
 - [x] Palet per agent + varian, token CSS
 - [x] Grain, fx sebagai fungsi waktu: typeText, countUp, decode, stagger
-- [ ] i18n: pilih bahasa otomatis, `--lang`, tombol ganti bahasa
+- [x] i18n: pilih bahasa otomatis, `--lang`, tombol ganti bahasa
 - [ ] Kontrol kecepatan, `prefers-reduced-motion`
 - [ ] Registry slide + `when()`
 - [ ] Slide Cover + Intro jalan dengan data demo

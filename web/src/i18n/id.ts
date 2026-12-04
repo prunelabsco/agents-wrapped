@@ -9,4 +9,6 @@ export const id = {
   completePrompt: 'selesai',
   previousSlide: 'Slide sebelumnya',
   nextSlide: 'Slide berikutnya',
+  targetLanguage: 'English',
+  switchLanguage: 'English (ganti bahasa)',
 } satisfies Messages;

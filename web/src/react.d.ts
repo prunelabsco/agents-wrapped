@@ -50,6 +50,8 @@ declare module 'react/jsx-runtime' {
       button: {
         type: 'button';
         className?: string;
+        children?: string;
+        onClick?: () => void;
         tabIndex?: number;
         'aria-label'?: string;
         'aria-disabled'?: boolean;

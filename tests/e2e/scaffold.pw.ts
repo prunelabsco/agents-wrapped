@@ -4,6 +4,7 @@ import { countUp } from '../../web/src/fx/count-up.ts';
 import { decode } from '../../web/src/fx/decode.ts';
 import { stagger } from '../../web/src/fx/stagger.ts';
 import { typeText } from '../../web/src/fx/type-text.ts';
+import { detectLanguage } from '../../web/src/i18n/detect.ts';
 import { en } from '../../web/src/i18n/en.ts';
 import { id } from '../../web/src/i18n/id.ts';
 
@@ -13,6 +14,14 @@ const renderModules = {
 };
 
 test.use({ locale: 'id-ID', deviceScaleFactor: 3, hasTouch: true });
+
+test('uses the browser language unless a supported override is present', () => {
+  expect(detectLanguage('id-ID')).toBe('id');
+  expect(detectLanguage('fr-FR')).toBe('en');
+  expect(detectLanguage('id-ID', 'en')).toBe('en');
+  expect(detectLanguage('fr-FR', 'id')).toBe('id');
+  expect(detectLanguage('id-ID', 'fr')).toBe('id');
+});
 
 test('computes text, counts, and entrances from the requested time', () => {
   const title = 'A👩🏽‍💻e\u0301';
@@ -60,6 +69,7 @@ test('opens both scaffold languages without browser errors', async ({
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/?demo');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
   await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#c15f3c');
   const canvas = page.getByRole('img').and(page.locator('canvas'));
   await expect(canvas).toBeVisible();
@@ -80,6 +90,7 @@ test('opens both scaffold languages without browser errors', async ({
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   await page.goto('/?demo&lang=en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(canvas).toHaveAccessibleName(
     `${en.scaffoldStatus}. ${en.completePrompt}`,
   );
@@ -90,21 +101,72 @@ test('opens both scaffold languages without browser errors', async ({
     { home: '', envVars: {} },
     () => {},
   );
-  await page.route('**/api/data?t=synthetic', (route) =>
-    route.fulfill({
+  let recapRequests = 0;
+  await page.route('**/api/data?t=synthetic', (route) => {
+    recapRequests += 1;
+    return route.fulfill({
       json: {
         ...recap,
         agents: [{ agent: 'codex' }, { agent: 'claude' }],
         perAgent: { ...recap.perAgent, codex: recap.combined },
       },
-    }),
-  );
-  await page.goto('/?t=synthetic');
+    });
+  });
+  await page.goto('/?t=synthetic&hideProjects=1&lang=en#story');
   await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#55575f');
   await expect(page.getByRole('main')).toHaveCSS(
     'background-image',
     /radial-gradient/u,
   );
+
+  const drawnLabels = await canvas.evaluateHandle(
+    (element: HTMLCanvasElement) => {
+      const context = element.getContext('2d');
+      if (!context) throw new Error('Could not inspect canvas labels');
+      const labels = new Set<string>();
+      const fillText = context.fillText.bind(context);
+      context.fillText = (text, x, y, width) => {
+        labels.add(text);
+        fillText(text, x, y, width);
+      };
+      return labels;
+    },
+  );
+  const englishToggle = page.getByRole('button', { name: en.switchLanguage });
+  const indonesianToggle = page.getByRole('button', {
+    name: id.switchLanguage,
+  });
+  await englishToggle.focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(indonesianToggle).toBeFocused();
+  await expect(page).toHaveURL('/?t=synthetic&hideProjects=1&lang=id#story');
+  await expect(canvas).toHaveAccessibleName(
+    `${id.scaffoldStatus}. ${id.completePrompt}`,
+  );
+  await expect
+    .poll(() =>
+      drawnLabels.evaluate(
+        (labels, text) => labels.has(text),
+        id.completePrompt,
+      ),
+    )
+    .toBe(true);
+
+  await drawnLabels.evaluate((labels) => labels.clear());
+  await indonesianToggle.tap();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page).toHaveURL('/?t=synthetic&hideProjects=1&lang=en#story');
+  await expect
+    .poll(() =>
+      drawnLabels.evaluate(
+        (labels, text) => labels.has(text),
+        en.completePrompt,
+      ),
+    )
+    .toBe(true);
+  await drawnLabels.dispose();
+  expect(recapRequests).toBe(1);
 
   expect(errors).toEqual([]);
   expect(externalRequests).toEqual([]);
@@ -413,7 +475,7 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
   if (!reactUrl || !reactDomUrl) throw new Error('Missing React modules');
 
   await page.evaluate(
-    async ({ playerUrl, messages, reactUrl, reactDomUrl }) => {
+    async ({ playerUrl, dictionaries, reactUrl, reactDomUrl }) => {
       const { default: React } = await import(reactUrl);
       const { default: ReactDOM } = await import(reactDomUrl);
       const { Player } = await import(playerUrl);
@@ -421,9 +483,15 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
       document.getElementById('root')?.remove();
       const mount = document.createElement('div');
       document.body.append(mount);
-      ReactDOM.createRoot(mount).render(
-        React.createElement(Player, {
-          messages,
+      function SyntheticPlayer() {
+        const [language, setLanguage] = React.useState('en') as [
+          'en' | 'id',
+          (language: 'en' | 'id') => void,
+        ];
+        return React.createElement(Player, {
+          language,
+          messages: dictionaries[language],
+          onLanguageToggle: () => setLanguage(language === 'en' ? 'id' : 'en'),
           agent: 'gemini',
           slides: ['Synthetic first slide', 'Synthetic second slide'].map(
             (a11y, paletteVariant) => ({
@@ -437,12 +505,13 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
               },
             }),
           ),
-        }),
-      );
+        });
+      }
+      ReactDOM.createRoot(mount).render(React.createElement(SyntheticPlayer));
     },
     {
       playerUrl: '/src/player/Player.tsx',
-      messages: en,
+      dictionaries: { en, id },
       reactUrl,
       reactDomUrl,
     },
@@ -483,8 +552,13 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
   await page.keyboard.press('Space');
   await page.clock.runFor(50);
   const pausedFrame = await readFrame();
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
+  await expect(live).toHaveText('Synthetic second slide');
   await page.clock.runFor(150);
   expect(await readFrame()).toBe(pausedFrame);
+  await page.getByRole('button', { name: id.switchLanguage }).tap();
+  await page.getByRole('group', { name: en.title }).focus();
   await page.keyboard.press('Space');
   await page.clock.runFor(150);
   expect(await readFrame()).not.toBe(pausedFrame);

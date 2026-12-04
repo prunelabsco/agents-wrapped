@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import styles from '../app/App.module.css';
+import type { Language } from '../i18n/detect';
 import type { Messages } from '../i18n/en';
 import { bindGestures } from '../player/gestures';
 import type { Palette, PaletteVariant } from '../theme/palettes';
@@ -26,6 +27,8 @@ export interface StageSlide {
 
 export function Stage({
   messages,
+  language,
+  onLanguageToggle,
   slide,
   palette,
   paused,
@@ -34,6 +37,8 @@ export function Stage({
   controls,
 }: {
   messages: Messages;
+  language: Language;
+  onLanguageToggle: () => void;
   slide: StageSlide;
   palette: Palette;
   paused: boolean;
@@ -46,6 +51,7 @@ export function Stage({
   const canGoPrevious = position > 1;
   const canGoNext = position < total;
   const prompt = canGoNext ? messages.scaffoldPrompt : messages.completePrompt;
+  const format = new Intl.NumberFormat(language, { useGrouping: false });
   const readFrame = useEffectEvent(() => ({
     slide,
     palette,
@@ -53,6 +59,7 @@ export function Stage({
     position,
     total,
     prompt,
+    format,
   }));
   const move = useEffectEvent(controls.move);
   const hold = useEffectEvent(controls.hold);
@@ -77,10 +84,6 @@ export function Stage({
       },
       () => undefined,
     );
-    const format = new Intl.NumberFormat(
-      document.documentElement.lang || 'en',
-      { useGrouping: false },
-    );
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let slideId: string | undefined;
     let elapsed = 0;
@@ -97,6 +100,7 @@ export function Stage({
         position,
         total,
         prompt,
+        format,
       } = readFrame();
       const delta = !paused && previous !== undefined ? now - previous : 0;
       storyTime += delta;
@@ -177,6 +181,14 @@ export function Stage({
           tabIndex={canGoNext ? 0 : -1}
         />
       </div>
+      <button
+        type="button"
+        className={styles.languageToggle}
+        aria-label={messages.switchLanguage}
+        onClick={onLanguageToggle}
+      >
+        {messages.targetLanguage}
+      </button>
       <A11yLayer text={slide.a11y} className={styles.visuallyHidden} />
     </div>
   );

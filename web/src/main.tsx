@@ -23,7 +23,10 @@ if (root) {
     (data) =>
       createRoot(root).render(
         <DataContext.Provider value={data}>
-          <App messages={messages} agent={data.recap?.agents[0]?.agent} />
+          <App
+            initialLanguage={language}
+            agent={data.recap?.agents[0]?.agent}
+          />
         </DataContext.Provider>,
       ),
     () => {

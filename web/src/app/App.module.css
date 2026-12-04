@@ -41,6 +41,28 @@
   cursor: default;
 }
 
+.languageToggle {
+  position: absolute;
+  inset-block-start: 8%;
+  inset-inline-end: 4%;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--bg);
+  font:
+    600 0.75rem 'JetBrains Mono Variable',
+    ui-monospace,
+    monospace;
+  cursor: pointer;
+}
+
+.languageToggle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .stage:focus-visible,
 .zone:focus-visible {
   outline: 2px solid var(--ink);

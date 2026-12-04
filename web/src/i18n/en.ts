@@ -7,6 +7,8 @@ export const en = {
   completePrompt: 'done',
   previousSlide: 'Previous slide',
   nextSlide: 'Next slide',
+  targetLanguage: 'Bahasa Indonesia',
+  switchLanguage: 'Bahasa Indonesia (switch language)',
 };
 
 export type Messages = Record<keyof typeof en, string>;
