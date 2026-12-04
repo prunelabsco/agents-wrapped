@@ -14,17 +14,17 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 ## Fase 0: Scaffold
 
-- [ ] `pnpm init`, set `packageManager`, `engines.node >=22`, `bin`, `files`
-- [ ] TypeScript config (`tsconfig.base.json`, `tsconfig.cli.json`, `web/tsconfig.json`)
-- [ ] Vite + React di `web/`, build ke `dist/web`
-- [ ] tsdown untuk `src/cli/main.ts` ke `dist/cli.js` dengan shebang
-- [ ] ESLint flat config + Prettier
-- [ ] Vitest + Playwright terpasang, satu test contoh masing-masing
-- [ ] Script: `dev` (vite + CLI demo), `build`, `test`, `e2e`, `lint`
-- [ ] `.gitignore` (node_modules, dist, out, `*.wrapped.json`)
-- [ ] Folder sesuai STACK.md, file kosong dengan TODO
-- [ ] Folder `web/src/i18n/` dengan `en.ts` (sumber utama) dan `id.ts`, plus `detect.ts`
-- [ ] Salin `.docs/reference/demo-v3.html` ke `web/public/reference/` hanya untuk dev (tidak ikut build)
+- [x] `pnpm init`, set `packageManager`, `engines.node >=22`, `bin`, `files`
+- [x] TypeScript config (`tsconfig.base.json`, `tsconfig.cli.json`, `web/tsconfig.json`)
+- [x] Vite + React di `web/`, build ke `dist/web`
+- [x] tsdown untuk `src/cli/main.ts` ke `dist/cli.js` dengan shebang
+- [x] ESLint flat config + Prettier
+- [x] Vitest + Playwright terpasang, satu test contoh masing-masing
+- [x] Script: `dev` (vite + CLI demo), `build`, `test`, `e2e`, `lint`
+- [x] `.gitignore` (node_modules, dist, out, `*.wrapped.json`)
+- [x] Folder sesuai STACK.md, file kosong dengan TODO
+- [x] Folder `web/src/i18n/` dengan `en.ts` (sumber utama) dan `id.ts`, plus `detect.ts`
+- [x] Salin `.docs/reference/demo-v3.html` ke `web/public/reference/` hanya untuk dev (tidak ikut build)
 
 ## Fase 1: Data bersama + adapter Claude
 
