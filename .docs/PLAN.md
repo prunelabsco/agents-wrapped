@@ -79,7 +79,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 
 - [x] Musik generatif WebAudio, energy + cue per slide
 - [x] AnalyserNode → uniform `energy` shader, kilatan saat impact
-- [ ] Export worker: render offline frame per frame (OffscreenCanvas)
+- [x] Export worker: render offline frame per frame (OffscreenCanvas)
 - [ ] Encode MP4 via WebCodecs + mediabunny, audio via OfflineAudioContext
 - [ ] Fallback realtime MediaRecorder
 - [ ] Preset: Story, Satu slide, Klip GIF (gifenc), Kartu PNG

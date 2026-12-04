@@ -1,4 +1,3 @@
-import styles from '../../app/App.module.css';
 import { formatSlideStatus } from '../../player/StatusLine';
 import { getPalette } from '../../theme/palettes';
 import type { SlideDef, SlideProps } from '../registry';
@@ -138,13 +137,13 @@ export const tradingCardsSlide: SlideDef = {
   },
   Overlay: (props) => (
     <div
-      className={styles.cardChoices}
+      className="card-choices"
       role="group"
       aria-label={props.t('cardsTitle')}
     >
       {props.data.stats?.cards.map((card, index) => (
         <button
-          className={styles.viewerButton}
+          className="card-choice"
           key={index}
           type="button"
           data-slide-choice

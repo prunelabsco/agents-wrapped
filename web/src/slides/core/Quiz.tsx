@@ -1,4 +1,3 @@
-import styles from '../../app/App.module.css';
 import { formatSlideStatus } from '../../player/StatusLine';
 import { stageHeight, stageWidth } from '../../stage/renderer';
 import { wrapText } from '../../stage/scene/text';
@@ -106,7 +105,7 @@ export const quizSlide: SlideDef = {
     if (!quiz) return null;
     return (
       <div
-        className={styles.quizChoices}
+        className="quiz-choices"
         role="group"
         aria-label={props.t('quizQuestion')}
         style={{

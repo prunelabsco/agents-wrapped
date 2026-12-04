@@ -1,0 +1,182 @@
+import { timedReaction } from '../audio/analyser';
+import type { Language } from '../i18n/detect';
+import { en } from '../i18n/en';
+import { id } from '../i18n/id';
+import { projectAlias } from '../privacy/alias';
+import { summarySlide } from '../slides/core/Summary';
+import { drawTradingCard, tradingCardsSlide } from '../slides/new/TradingCards';
+import {
+  selectSlides,
+  slideRegistry,
+  type SlideDef,
+  type SlideProps,
+  type ViewData,
+} from '../slides/registry';
+import { createRenderer, stageHeight, stageWidth } from '../stage/renderer';
+import { drawStoryFrame } from '../stage/scene/bar';
+import { getPalette } from '../theme/palettes';
+
+export type Preset = 'story' | 'slide' | 'gif' | 'card';
+
+export interface ExportRequest {
+  preset: Preset;
+  data: ViewData;
+  locale: Language;
+  activeSlide: string;
+  selectedChoice?: number | null;
+  reducedMotion: boolean;
+  sound: boolean;
+}
+
+export function exportData(data: ViewData, hideProjects: boolean): ViewData {
+  if (!hideProjects || !data.stats) return { ...data, hideProjects };
+  const stats = {
+    ...data.stats,
+    firstPrompt: data.stats.firstPrompt && {
+      ...data.stats.firstPrompt,
+      text: '•••',
+    },
+    projects: data.stats.projects.map((row, index) => ({
+      ...row,
+      key: projectAlias(index),
+      label: projectAlias(index),
+    })),
+  };
+  return {
+    ...data,
+    hideProjects,
+    stats,
+    recap: data.recap && {
+      ...data.recap,
+      combined: stats,
+      perAgent: {},
+      diagnostics: { ...data.recap.diagnostics, notes: [] },
+    },
+  };
+}
+
+export function makeTimeline(request: ExportRequest) {
+  const eligible = selectSlides(slideRegistry, request.data);
+  const active = eligible.find(({ id }) => id === request.activeSlide);
+  const card =
+    request.activeSlide === tradingCardsSlide.id
+      ? tradingCardsSlide
+      : summarySlide;
+  const selected =
+    request.preset === 'card'
+      ? [card]
+      : request.preset === 'story'
+        ? eligible
+        : active
+          ? [active]
+          : [];
+  const speed = request.data.speed;
+  let duration = 0;
+  const scenes = selected.map((slide, index) => {
+    const start = duration;
+    duration +=
+      request.preset === 'gif'
+        ? Math.min(6000, slide.duration / speed)
+        : slide.duration / speed;
+    return { slide, start, index };
+  });
+  return { scenes, duration };
+}
+
+export type ExportCanvas = HTMLCanvasElement | OffscreenCanvas;
+
+export function createExportFrames(
+  canvas: ExportCanvas,
+  request: ExportRequest,
+) {
+  const { scenes, duration } = makeTimeline(request);
+  const renderer = createRenderer(canvas);
+  if (!renderer || !scenes.length) throw new Error('Export has no frames');
+  renderer.resize(request.preset === 'gif' ? 540 : stageWidth);
+  const { locale, data, reducedMotion, activeSlide, selectedChoice, preset } =
+    request;
+  const messages = locale === 'id' ? id : en;
+  const format = new Intl.NumberFormat(locale, { useGrouping: false });
+  const props: SlideProps = { data, locale, t: (key) => messages[key] };
+  const shaderPalette = (slide: SlideDef) =>
+    getPalette(data.recap?.agents[0]?.agent, slide.paletteVariant);
+  const draw = (elapsed: number, audioEnergy?: number) => {
+    const scene = scenes.findLast(({ start }) => elapsed >= start) ?? scenes[0];
+    if (!scene) return;
+    const { slide, index, start } = scene;
+    const time = (elapsed - start) * data.speed;
+    const selection = slide.id === activeSlide ? selectedChoice : undefined;
+    const slideProps = { ...props, selectedChoice: selection };
+    const palette = shaderPalette(slide);
+    renderer.renderFrame(
+      time,
+      (context, time) => {
+        if (preset === 'card') {
+          const cardContext = { context, palette, reducedMotion: true };
+          if (slide.id === tradingCardsSlide.id)
+            drawTradingCard(
+              cardContext,
+              time,
+              slideProps,
+              (stageHeight - 1092) / 2,
+            );
+          else slide.draw(cardContext, slide.duration, slideProps);
+          return;
+        }
+        drawStoryFrame(context, time, {
+          draw: (context, time) =>
+            slide.draw({ context, palette, reducedMotion }, time, slideProps),
+          palette,
+          status: slide.status(slideProps),
+          prompt:
+            index + 1 < scenes.length
+              ? messages.continuePrompt
+              : messages.completePrompt,
+          position: index + 1,
+          total: scenes.length,
+          format,
+          reducedMotion,
+        });
+      },
+      {
+        mode: slide.shaderMode,
+        fromMode: scenes[index - 1]?.slide.shaderMode,
+        time: elapsed * data.speed,
+        reducedMotion,
+        ...timedReaction(slide, time, reducedMotion, audioEnergy),
+        palette,
+      },
+    );
+  };
+  return { draw, duration, dispose: renderer.dispose };
+}
+
+export function canvasBlob(
+  canvas: ExportCanvas,
+  type = 'image/png',
+): Promise<Blob> {
+  if ('convertToBlob' in canvas) return canvas.convertToBlob({ type });
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(new Error('Canvas encoding failed')),
+      type,
+    ),
+  );
+}
+
+export async function previewFrames(
+  canvas: ExportCanvas,
+  request: ExportRequest,
+) {
+  const frames = createExportFrames(canvas, request);
+  try {
+    frames.draw(0);
+    const first = await canvasBlob(canvas);
+    frames.draw(Math.max(0, frames.duration - 35));
+    const last = await canvasBlob(canvas);
+    return [first, last];
+  } finally {
+    frames.dispose();
+  }
+}

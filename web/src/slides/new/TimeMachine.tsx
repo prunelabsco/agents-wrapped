@@ -1,4 +1,3 @@
-import styles from '../../app/App.module.css';
 import type { Messages } from '../../i18n/en';
 import { formatSlideStatus } from '../../player/StatusLine';
 import { stageWidth } from '../../stage/renderer';
@@ -122,7 +121,7 @@ export const timeMachineSlide: SlideDef = {
   },
   Overlay: (props) => (
     <div
-      className={styles.monthChoices}
+      className="month-choices"
       role="group"
       aria-label={props.t('timeMachineTitle')}
     >
