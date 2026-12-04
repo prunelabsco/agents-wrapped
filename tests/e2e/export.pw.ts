@@ -210,3 +210,95 @@ test('uses the localized ExportSheet, cancels a job, and downloads a private car
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+
+test('exports and plays a 60-second Story MP4 under 20 MB', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  await page.goto('/?demo&lang=en');
+  const supported = await page.evaluate(async (url) => {
+    const { supportsMp4 } = await import(url);
+    return supportsMp4(true);
+  }, '/src/export/encode-mp4.ts');
+  test.skip(!supported, 'The browser has no H.264 or AAC encoder');
+
+  const downloadPromise = page.waitForEvent('download', { timeout: 175_000 });
+  const result = await page.evaluate(
+    async ({ renderUrl, framesUrl }) => {
+      const { renderExport } = await import(renderUrl);
+      const { exportData } = await import(framesUrl);
+      const recap = await fetch('/api/demo').then((response) =>
+        response.json(),
+      );
+      const data = exportData(
+        { recap, stats: recap.combined, hideProjects: false, speed: 1 },
+        true,
+      );
+      const started = performance.now();
+      const blob: Blob = await renderExport(
+        {
+          data,
+          preset: 'story',
+          locale: 'en',
+          activeSlide: 'cover',
+          reducedMotion: false,
+          sound: true,
+        },
+        {
+          signal: new AbortController().signal,
+          progress: () => {},
+          limit: 60_000,
+        },
+      );
+      const elapsed = performance.now() - started;
+      const link = document.createElement('a');
+      const source = URL.createObjectURL(blob);
+      link.href = source;
+      link.download = 'story-60s.mp4';
+      link.click();
+
+      const video = document.createElement('video');
+      video.src = source;
+      video.muted = true;
+      video.playsInline = true;
+      await video.play();
+      const played = new Promise<number>((resolve) => {
+        video.addEventListener('timeupdate', () => {
+          if (video.currentTime > 0) resolve(video.currentTime);
+        });
+      });
+      const currentTime = await played;
+      video.pause();
+      const info = {
+        currentTime,
+        size: blob.size,
+        type: blob.type,
+        duration: video.duration,
+        width: video.videoWidth,
+        height: video.videoHeight,
+        elapsed,
+      };
+      video.removeAttribute('src');
+      URL.revokeObjectURL(source);
+      return info;
+    },
+    {
+      renderUrl: '/src/export/render-export.ts',
+      framesUrl: '/src/export/frames.ts',
+    },
+  );
+
+  const download = await downloadPromise;
+  const file = testInfo.outputPath('story-60s.mp4');
+  await download.saveAs(file);
+  console.log(
+    `Story MP4: ${result.size} bytes, ${(result.elapsed / 1000).toFixed(1)} s encode, ${file}`,
+  );
+  expect(result.type).toBe('video/mp4');
+  expect(result.size).toBeLessThan(20_000_000);
+  expect(result.duration).toBeCloseTo(60, 1);
+  expect(result.width).toBe(1080);
+  expect(result.height).toBe(1920);
+  expect(result.currentTime).toBeGreaterThan(0);
+  expect(result.elapsed).toBeLessThan(60_000);
+});

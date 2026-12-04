@@ -85,6 +85,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Preset: Story, Satu slide, Klip GIF (gifenc), Kartu PNG
 - [x] ExportSheet: preview, progress + estimasi, batal, toggle sembunyikan project dan suara, nama file otomatis
 - [ ] Tes: story 60 detik di bawah 20 MB, hasil MP4 bisa diputar di QuickTime dan Chrome
+  - Chrome dan AVFoundation lulus. MP4 H.264 + AAC, 1080×1920, 30 fps, 17.742.551 byte, encode 9,5 detik. Pemutaran di UI QuickTime masih perlu diverifikasi.
 
 ## Fase 7: Multi agent + rilis
 
