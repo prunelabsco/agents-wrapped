@@ -86,7 +86,18 @@ const rankedSchema = z.object({
 const agentSummarySchema = z.object({ agent: agentIdSchema });
 const monthStorySchema = z.object({
   month: z.int().min(1).max(12),
-  narrative: z.string(),
+  activeDays: countSchema.default(0),
+  events: countSchema.default(0),
+  narrative: z.enum([
+    '',
+    'start',
+    'quiet',
+    'daysUp',
+    'daysDown',
+    'eventsUp',
+    'eventsDown',
+    'steady',
+  ]),
 });
 const personaSchema = z.object({ code: z.string().length(4) });
 const devAgeSchema = z.object({
@@ -138,6 +149,7 @@ const yearStatsSchema = z.object({
   twin: agentTwinSchema.optional(),
   cards: z.array(tradingCardSchema).max(6),
 });
+export type MonthStory = z.infer<typeof monthStorySchema>;
 export type YearStats = z.infer<typeof yearStatsSchema>;
 
 export const wrappedDataSchema = z.object({

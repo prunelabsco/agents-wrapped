@@ -28,6 +28,8 @@ it('validates a v1 aggregate and rejects a malformed histogram', () => {
     tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 },
     months: Array.from({ length: 12 }, (_, index) => ({
       month: index + 1,
+      activeDays: 0,
+      events: 0,
       narrative: '',
     })),
     persona: { code: 'BOLD' },

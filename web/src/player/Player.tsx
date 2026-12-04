@@ -65,7 +65,9 @@ export function Player({
           t: (key) => messages[key],
         }}
         onSelectChoice={(choice) =>
-          setSelectedChoice((current) => current ?? choice)
+          setSelectedChoice((current) =>
+            slide.id === 'quiz' ? (current ?? choice) : choice,
+          )
         }
         palette={palette}
         paused={paused || held}

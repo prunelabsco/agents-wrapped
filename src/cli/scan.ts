@@ -1,6 +1,7 @@
 import { readClaudeExport } from '../adapters/claude/chat-export.ts';
 import { adapters } from '../adapters/registry.ts';
 import { aggregateYear } from '../core/aggregate.ts';
+import { tellMonthStories } from '../core/heuristics/time-machine.ts';
 import { estimateTopPercent } from '../core/heuristics/top-percent.ts';
 import {
   wrappedDataSchema,
@@ -15,14 +16,15 @@ import {
 
 type ActivityStats = ReturnType<typeof aggregateYear>['combined'];
 
-function toYearStats(activity: ActivityStats, partial: boolean): YearStats {
+function toYearStats(
+  activity: ActivityStats,
+  partial: boolean,
+  year: number,
+): YearStats {
   return {
     ...activity,
     topPercent: estimateTopPercent(activity.activeDays, partial),
-    months: Array.from({ length: 12 }, (_, index) => ({
-      month: index + 1,
-      narrative: '',
-    })),
+    months: tellMonthStories(year, activity.calendar),
     cards: [],
   };
 }
@@ -150,11 +152,11 @@ export async function scan(
     year: range.year,
     generatedAt: new Date().toISOString(),
     agents: rankedAgents.map(({ agent }) => ({ agent })),
-    combined: toYearStats(combined, diagnostics.partial),
+    combined: toYearStats(combined, diagnostics.partial, range.year),
     perAgent: Object.fromEntries(
       rankedAgents.map(({ agent, stats }) => [
         agent,
-        toYearStats(stats, partialAgents.has(agent)),
+        toYearStats(stats, partialAgents.has(agent), range.year),
       ]),
     ),
     claudeChat,

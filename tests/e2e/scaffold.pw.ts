@@ -185,7 +185,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   const demoLabels = await captureCanvasLabels();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/20']));
+    .toEqual(expect.arrayContaining([id.title, '2026', id.claude, '1/21']));
   const previous = page.getByRole('button', { name: id.previousSlide });
   const next = page.getByRole('button', { name: id.nextSlide });
   await expect(previous).toBeDisabled();
@@ -197,7 +197,7 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(next).toBeEnabled();
   await expect
     .poll(() => demoLabels.evaluate((labels) => [...labels]))
-    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/20']));
+    .toEqual(expect.arrayContaining([...id.introTitle.split('\n'), '2/21']));
   await previous.tap();
   await expect(canvas).toHaveAccessibleName(`${id.title}. 2026. ${id.claude}`);
   await demoLabels.dispose();
@@ -221,6 +221,8 @@ test('opens Cover and Intro in both languages without browser errors', async ({
   await expect(canvas).toHaveAccessibleName(
     'Sessions by interface. Terminal: 1',
   );
+  await demoStage.press('ArrowRight');
+  await expect(canvas).toHaveAccessibleName(/^January\./);
   await demoStage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(/^Summary\. 2026/);
   await expect(page.getByRole('button', { name: en.nextSlide })).toBeDisabled();
@@ -1572,6 +1574,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     .toBe(true);
   await page.getByRole('button', { name: id.switchLanguage }).tap();
   await stage.press('ArrowRight');
+  await stage.press('ArrowRight');
 
   for (const [messages, heading, sessions] of [
     [en, 'Summary 2026', 'Sessions: 1,234'],
@@ -1765,4 +1768,35 @@ test('renders all observed coding interfaces and skips empty or zero counts', as
       page.getByRole('button', { name: en.nextSlide }),
     ).toBeDisabled();
   }
+});
+
+test('selects all twelve months with localized partial coverage', async ({
+  page,
+}) => {
+  const recap = await loadDemoRecap();
+  await page.route('**/api/data?t=months', (route) =>
+    route.fulfill({
+      json: { ...recap, diagnostics: { ...recap.diagnostics, partial: true } },
+    }),
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?t=months&lang=en');
+  const stage = page.getByRole('group', { name: en.title, exact: true });
+  await expect(page.getByRole('img')).toHaveAccessibleName(/^Agents Wrapped/);
+  const months = page.getByRole('group', { name: en.timeMachineTitle });
+  for (let index = 0; index < 25 && !(await months.count()); index++)
+    await stage.press('ArrowRight');
+  await expect(months.getByRole('button')).toHaveCount(12);
+  await months.getByRole('button', { name: 'June' }).press('Enter');
+  await expect(page.getByRole('img')).toHaveAccessibleName(
+    /June.*4 events.*available records/,
+  );
+  await months.getByRole('button', { name: 'December' }).tap();
+  await expect(page.getByRole('img')).toHaveAccessibleName(
+    /December.*No activity recorded/,
+  );
+  await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await expect(page.getByRole('img')).toHaveAccessibleName(
+    /Desember.*riwayat yang tersedia/,
+  );
 });
