@@ -93,7 +93,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Adapter Gemini + fixture + test
 - [x] Slide Lineup, HeadToHead, Combo (hanya kalau > 1 agent)
 - [x] Filter per agent + "Wrapped per agent" di akhir story
-- [ ] E2E: demo single agent dan demo multi agent diputar sampai akhir tanpa error
+- [x] E2E: demo single agent dan demo multi agent diputar sampai akhir tanpa error
 - [ ] README.md (Inggris) + README.id.md (Indonesia), screenshot, GIF demo
 - [ ] Cek semua slide di kedua bahasa (teks tidak terpotong)
 - [ ] Cek lisensi, `npm publish --dry-run --access public`

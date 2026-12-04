@@ -70,3 +70,59 @@ test('filters an agent, resets to its cover and opens the combined story from th
   await ending.selectOption('combined');
   await expect(canvas).toHaveAccessibleName(/Claude Code.*Codex.*Gemini CLI/);
 });
+
+for (const mode of ['single', 'multi'] as const) {
+  test(`auto-plays the ${mode}-agent demo from cover through summary without errors`, async ({
+    page,
+    baseURL,
+  }) => {
+    const errors: string[] = [];
+    const requests: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('request', (request) => {
+      if (new URL(request.url()).origin !== baseURL)
+        requests.push(request.url());
+    });
+    await page.clock.install();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(
+      mode === 'single' ? '/?demo&lang=en&mute' : '/?demo=multi&lang=id&mute',
+    );
+    const messages = mode === 'single' ? en : id;
+    const stage = page.getByRole('group', {
+      name: messages.title,
+      exact: true,
+    });
+    await expect(stage).toHaveAttribute('data-slide', 'cover');
+    const seen = ['cover'];
+    const auto = page.getByRole('button', { name: messages.autoPlay });
+    await auto.click();
+    for (let step = 0; step < 35 && seen.at(-1) !== 'summary'; step++) {
+      const previous = seen.at(-1);
+      await page.clock.runFor(40);
+      await page.clock.fastForward(12_000);
+      await expect(stage).not.toHaveAttribute('data-slide', previous ?? '');
+      seen.push((await stage.getAttribute('data-slide')) ?? '');
+    }
+    await expect(stage).toHaveAttribute('data-slide', 'summary');
+    await page.clock.runFor(40);
+    await page.clock.fastForward(12_000);
+    await expect(auto).toHaveAttribute('aria-pressed', 'false');
+    expect(new Set(seen).size).toBe(seen.length);
+    if (mode === 'single') expect(seen).not.toContain('head-to-head');
+    else
+      expect(seen).toEqual(
+        expect.arrayContaining([
+          'lineup',
+          'head-to-head',
+          'combo',
+          'agent-twin',
+        ]),
+      );
+    expect(errors).toEqual([]);
+    expect(requests).toEqual([]);
+  });
+}

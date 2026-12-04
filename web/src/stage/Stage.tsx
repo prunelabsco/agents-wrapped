@@ -65,6 +65,9 @@ function AgentSelect({
 
 export function Stage({
   messages,
+  autoPlay,
+  onAutoPlayToggle,
+  onAutoAdvance,
   agentFilter,
   onLanguageToggle,
   onHideProjectsToggle,
@@ -80,6 +83,9 @@ export function Stage({
 }: {
   messages: Messages;
   agentFilter?: AgentFilter;
+  autoPlay: boolean;
+  onAutoPlayToggle: () => void;
+  onAutoAdvance: () => void;
   onLanguageToggle: () => void;
   onHideProjectsToggle: () => void;
   slide: SlideDef;
@@ -160,12 +166,14 @@ export function Stage({
     status,
     palette,
     paused: paused || exportOpen,
+    autoPlay,
     speed,
     position,
     total,
     prompt,
     format,
   }));
+  const advance = useEffectEvent(onAutoAdvance);
   const move = useEffectEvent(controls.move);
   const hold = useEffectEvent(controls.hold);
   const togglePause = useEffectEvent(controls.togglePause);
@@ -220,6 +228,7 @@ export function Stage({
     let slideId: string | undefined;
     let storyId: string | undefined;
     let elapsed = 0;
+    let advanced = false;
     let storyTime = 0;
     let mode: ShaderMode | undefined;
     let fromMode: ShaderMode | undefined;
@@ -233,6 +242,7 @@ export function Stage({
         status,
         palette,
         paused,
+        autoPlay,
         speed,
         position,
         total,
@@ -258,6 +268,7 @@ export function Stage({
         fromMode = mode;
         mode = active.shaderMode;
         elapsed = 0;
+        advanced = false;
       } else {
         elapsed += delta;
       }
@@ -307,6 +318,10 @@ export function Stage({
           palette,
         },
       );
+      if (autoPlay && !paused && !advanced && elapsed >= active.duration) {
+        advanced = true;
+        advance();
+      }
       frame = requestAnimationFrame(tick);
     };
     let frame = requestAnimationFrame(tick);
@@ -324,6 +339,7 @@ export function Stage({
       className={styles.stage}
       role="group"
       aria-label={messages.title}
+      data-slide={slide.id}
       tabIndex={0}
     >
       <canvas
@@ -353,6 +369,17 @@ export function Stage({
       </div>
       {Overlay && <Overlay {...slideProps} onSelectChoice={onSelectChoice} />}
       <div className={styles.viewerControls}>
+        {slideProps.data.recap ? (
+          <button
+            type="button"
+            className={styles.viewerButton}
+            aria-pressed={autoPlay}
+            aria-label={messages.autoPlay}
+            onClick={onAutoPlayToggle}
+          >
+            {autoPlay ? messages.autoPlaying : messages.autoPlay}
+          </button>
+        ) : null}
         <SpeedControl
           label={messages.playbackSpeed}
           speed={speed}

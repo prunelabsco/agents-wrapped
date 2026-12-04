@@ -195,6 +195,8 @@ export const en = {
   soundOff: 'Sound off',
   soundError: 'Sound could not start. Try again.',
   hideProjects: 'Hide project names',
+  autoPlay: 'Auto-play',
+  autoPlaying: 'Auto-playing',
   playbackSpeed: 'Playback speed',
   targetLanguage: 'Bahasa Indonesia',
   switchLanguage: 'Bahasa Indonesia (switch language)',

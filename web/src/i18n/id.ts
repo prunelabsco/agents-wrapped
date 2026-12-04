@@ -198,6 +198,8 @@ export const id = {
   soundOff: 'Suara mati',
   soundError: 'Suara gagal dimulai. Coba lagi.',
   hideProjects: 'Sembunyikan nama project',
+  autoPlay: 'Putar otomatis',
+  autoPlaying: 'Sedang diputar',
   playbackSpeed: 'Kecepatan putar',
   targetLanguage: 'English',
   switchLanguage: 'English (ganti bahasa)',

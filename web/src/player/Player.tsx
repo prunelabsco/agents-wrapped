@@ -45,6 +45,7 @@ export function Player({
   const [agent, setAgent] = useState<AgentId | null>(null);
   const [index, setIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
+  const [autoPlay, setAutoPlay] = useState(false);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
@@ -68,6 +69,20 @@ export function Player({
     setSelectedChoice(null);
     setPaused(false);
     setHeld(false);
+  }
+
+  function toggleAutoPlay() {
+    if (!autoPlay && activeIndex === last) {
+      setIndex(0);
+      setSelectedChoice(null);
+    }
+    if (!autoPlay) setPaused(false);
+    setAutoPlay(!autoPlay);
+  }
+
+  function advance() {
+    if (activeIndex < last) move(1);
+    else setAutoPlay(false);
   }
 
   const agents = data.recap?.agents.map(({ agent }) => agent) ?? [];
@@ -95,11 +110,15 @@ export function Player({
           selectedChoice,
           t: (key) => messages[key],
         }}
-        onSelectChoice={(choice) =>
+        onSelectChoice={(choice) => {
+          setAutoPlay(false);
           setSelectedChoice((current) =>
             slide.id === 'quiz' ? (current ?? choice) : choice,
-          )
-        }
+          );
+        }}
+        autoPlay={autoPlay}
+        onAutoPlayToggle={toggleAutoPlay}
+        onAutoAdvance={advance}
         palette={palette}
         paused={paused || held}
         onSpeedChange={setSpeed}
