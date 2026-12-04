@@ -1,21 +1,26 @@
+import type { AgentId } from '../../../src/shared/schema';
 import type { Messages } from '../i18n/en';
 import { Player } from '../player/Player';
-import styles from './App.module.css';
 
-export function App({ messages }: { messages: Messages }) {
+export function App({
+  messages,
+  agent,
+}: {
+  messages: Messages;
+  agent?: AgentId;
+}) {
   return (
-    <main className={styles.layout}>
-      <Player
-        messages={messages}
-        slides={[
-          {
-            id: 'scaffold',
-            a11y: `${messages.scaffoldStatus}. ${messages.completePrompt}`,
-            status: messages.scaffoldStatus,
-            draw: () => {},
-          },
-        ]}
-      />
-    </main>
+    <Player
+      messages={messages}
+      agent={agent}
+      slides={[
+        {
+          id: 'scaffold',
+          a11y: `${messages.scaffoldStatus}. ${messages.completePrompt}`,
+          status: messages.scaffoldStatus,
+          draw: () => {},
+        },
+      ]}
+    />
   );
 }

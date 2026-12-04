@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import { claudeVariantOne } from '../../theme/palettes.js';
+import type { Palette } from '../../theme/palettes.js';
 import { glyphHeight, glyphWidth, glyphs, makeGlyphAtlas } from './atlas.js';
 import fieldSource from './field.glsl?raw';
 import glyphSource from './main.glsl?raw';
@@ -20,12 +20,6 @@ type ShaderCanvas = HTMLCanvasElement | OffscreenCanvas;
 
 const columns = 60;
 const rows = 68;
-const palette = new Float32Array(
-  claudeVariantOne.colors.flatMap((color) => {
-    const rgb = Number.parseInt(color.slice(1), 16);
-    return [(rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255];
-  }),
-);
 
 function compile(gl: GL, type: number, source: string) {
   const shader = gl.createShader(type);
@@ -193,17 +187,18 @@ function initialize(
   gl.uniform2f(glyphUniform('uGrid'), columns, rows);
   gl.uniform2f(glyphUniform('uGlyphSize'), glyphWidth, glyphHeight);
   gl.uniform1f(glyphUniform('uGlyphCount'), glyphs.length);
-  gl.uniform3fv(glyphUniform('uPalette[0]'), palette);
   gl.uniform1i(glyphUniform('uField'), 0);
   gl.uniform1i(glyphUniform('uAtlas'), 1);
   gl.useProgram(fieldProgram);
   gl.uniform2f(fieldUniform('uGrid'), columns, rows);
+  let uploadedColors: Palette['colors'] | undefined;
 
   const draw = (
     width: number,
     height: number,
     elapsed: number,
     frame: ShaderFrame,
+    colors: Palette['colors'],
   ) => {
     if (gl.isContextLost()) return false;
     const duration = frame.reducedMotion ? 200 : 600;
@@ -227,6 +222,18 @@ function initialize(
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.useProgram(glyphProgram);
+    if (uploadedColors !== colors) {
+      const rgb = colors.flatMap((color) => {
+        const value = Number.parseInt(color.slice(1), 16);
+        return [
+          (value >> 16) / 255,
+          ((value >> 8) & 255) / 255,
+          (value & 255) / 255,
+        ];
+      });
+      gl.uniform3fv(glyphUniform('uPalette[0]'), rgb);
+      uploadedColors = colors;
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.uniform2f(glyphUniform('uResolution'), width, height);

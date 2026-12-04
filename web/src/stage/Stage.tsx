@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import styles from '../app/App.module.css';
 import type { Messages } from '../i18n/en';
 import { bindGestures } from '../player/gestures';
+import type { Palette, PaletteVariant } from '../theme/palettes';
 import { A11yLayer } from './A11yLayer';
 import { drawStoryFrame } from './scene/bar';
 import { glyphFont, glyphs } from './shader/atlas';
@@ -11,7 +12,7 @@ import {
   stageFont,
   stageHeight,
   stageWidth,
-  type SceneContext,
+  type SceneDraw,
 } from './renderer';
 
 export interface StageSlide {
@@ -19,12 +20,14 @@ export interface StageSlide {
   a11y: string;
   status: string;
   shaderMode?: ShaderMode;
-  draw: (context: SceneContext, time: number) => void;
+  paletteVariant?: PaletteVariant;
+  draw: SceneDraw;
 }
 
 export function Stage({
   messages,
   slide,
+  palette,
   paused,
   position,
   total,
@@ -32,6 +35,7 @@ export function Stage({
 }: {
   messages: Messages;
   slide: StageSlide;
+  palette: Palette;
   paused: boolean;
   position: number;
   total: number;
@@ -44,6 +48,7 @@ export function Stage({
   const prompt = canGoNext ? messages.scaffoldPrompt : messages.completePrompt;
   const readFrame = useEffectEvent(() => ({
     slide,
+    palette,
     paused,
     position,
     total,
@@ -85,7 +90,14 @@ export function Stage({
     let previous: number | undefined;
 
     const tick = (now: number) => {
-      const { slide: active, paused, position, total, prompt } = readFrame();
+      const {
+        slide: active,
+        palette,
+        paused,
+        position,
+        total,
+        prompt,
+      } = readFrame();
       const delta = !paused && previous !== undefined ? now - previous : 0;
       storyTime += delta;
       if (active.id !== slideId) {
@@ -101,9 +113,10 @@ export function Stage({
       const reduce = reducedMotion.matches;
       renderer.renderFrame(
         elapsed,
-        (context, time) => {
+        (context, time, activePalette) => {
           drawStoryFrame(context, time, {
             draw: active.draw,
+            palette: activePalette,
             status: active.status,
             prompt,
             position,
@@ -112,7 +125,13 @@ export function Stage({
             reducedMotion: reduce,
           });
         },
-        { mode: mode ?? 0, fromMode, time: storyTime, reducedMotion: reduce },
+        {
+          mode: mode ?? 0,
+          fromMode,
+          time: storyTime,
+          reducedMotion: reduce,
+          palette,
+        },
       );
       frame = requestAnimationFrame(tick);
     };

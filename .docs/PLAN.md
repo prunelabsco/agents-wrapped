@@ -50,7 +50,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 - [x] Stage 9:16 + Overlay klik, gesture, keyboard, A11yLayer
 - [x] Status line, prompt bar, progress bar digambar di kanvas
 - [x] Shader: port shader demo v3 ke WebGL2, 5 mode, morph antar mode, fallback
-- [ ] Palet per agent + varian, token CSS
+- [x] Palet per agent + varian, token CSS
 - [ ] Grain, fx sebagai fungsi waktu: typeText, countUp, decode, stagger
 - [ ] i18n: pilih bahasa otomatis, `--lang`, tombol ganti bahasa
 - [ ] Kontrol kecepatan, `prefers-reduced-motion`

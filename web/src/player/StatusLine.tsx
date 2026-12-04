@@ -1,6 +1,6 @@
 import { stageWidth, type SceneContext } from '../stage/renderer';
 import { drawBarLabel } from '../stage/scene/text';
-import { claudeVariantOne } from '../theme/palettes';
+import type { Palette } from '../theme/palettes';
 import { drawProgressBar } from './ProgressBar';
 
 export function drawStatusLine(
@@ -9,8 +9,9 @@ export function drawStatusLine(
   position: number,
   total: number,
   format: Intl.NumberFormat,
+  palette: Palette,
 ) {
-  const { colors, text } = claudeVariantOne;
+  const { colors, text } = palette;
   const x = 42;
   const y = 42;
   const width = stageWidth - 2 * x;
@@ -44,5 +45,14 @@ export function drawStatusLine(
   context.fillStyle = colors[4];
   context.textAlign = 'left';
   drawBarLabel(context, status, dotX + 26, center, progressX - dotX - 50);
-  drawProgressBar(context, progressX, center, 300, position, total, format);
+  drawProgressBar(
+    context,
+    progressX,
+    center,
+    300,
+    position,
+    total,
+    format,
+    palette,
+  );
 }

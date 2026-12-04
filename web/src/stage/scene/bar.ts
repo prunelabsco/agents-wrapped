@@ -1,12 +1,14 @@
 import { drawPromptBar } from '../../player/PromptBar';
 import { drawStatusLine } from '../../player/StatusLine';
-import { stageFont, type SceneContext } from '../renderer';
+import type { Palette } from '../../theme/palettes';
+import { stageFont, type SceneContext, type SceneDraw } from '../renderer';
 
 export function drawStoryFrame(
   context: SceneContext,
   time: number,
   frame: {
-    draw: (context: SceneContext, time: number) => void;
+    draw: SceneDraw;
+    palette: Palette;
     status: string;
     prompt: string;
     position: number;
@@ -17,7 +19,7 @@ export function drawStoryFrame(
 ) {
   context.save();
   try {
-    frame.draw(context, time);
+    frame.draw(context, time, frame.palette);
   } finally {
     context.restore();
   }
@@ -30,6 +32,13 @@ export function drawStoryFrame(
     frame.position,
     frame.total,
     frame.format,
+    frame.palette,
   );
-  drawPromptBar(context, frame.prompt, time, frame.reducedMotion);
+  drawPromptBar(
+    context,
+    frame.prompt,
+    time,
+    frame.reducedMotion,
+    frame.palette,
+  );
 }

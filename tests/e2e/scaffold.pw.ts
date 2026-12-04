@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { scan } from '../../src/cli/scan.ts';
 import { en } from '../../web/src/i18n/en.ts';
 import { id } from '../../web/src/i18n/id.ts';
+
+const renderModules = {
+  rendererUrl: '/src/stage/renderer.ts',
+  paletteUrl: '/src/theme/palettes.ts',
+};
 
 test.use({ locale: 'id-ID', deviceScaleFactor: 3, hasTouch: true });
 
@@ -20,6 +26,7 @@ test('opens both scaffold languages without browser errors', async ({
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/?demo');
+  await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#c15f3c');
   const canvas = page.getByRole('img').and(page.locator('canvas'));
   await expect(canvas).toBeVisible();
   await expect
@@ -44,6 +51,27 @@ test('opens both scaffold languages without browser errors', async ({
   );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
+  const recap = await scan(
+    { range: { year: 2026 }, agents: ['claude'], demo: true },
+    { home: '', envVars: {} },
+    () => {},
+  );
+  await page.route('**/api/data?t=synthetic', (route) =>
+    route.fulfill({
+      json: {
+        ...recap,
+        agents: [{ agent: 'codex' }, { agent: 'claude' }],
+        perAgent: { ...recap.perAgent, codex: recap.combined },
+      },
+    }),
+  );
+  await page.goto('/?t=synthetic');
+  await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#55575f');
+  await expect(page.getByRole('main')).toHaveCSS(
+    'background-image',
+    /radial-gradient/u,
+  );
+
   expect(errors).toEqual([]);
   expect(externalRequests).toEqual([]);
 });
@@ -52,7 +80,7 @@ test('renders the same frame when seeking on either canvas type', async ({
   page,
 }) => {
   await page.goto('/?demo');
-  const frames = await page.evaluate(async (rendererUrl) => {
+  const frames = await page.evaluate(async ({ rendererUrl, paletteUrl }) => {
     const {
       createRenderer,
       stageWidth,
@@ -60,6 +88,9 @@ test('renders the same frame when seeking on either canvas type', async ({
     }: typeof import('../../web/src/stage/renderer.ts') = await import(
       rendererUrl
     );
+    const { getPalette }: typeof import('../../web/src/theme/palettes.ts') =
+      await import(paletteUrl);
+    const palette = getPalette('gemini', 2);
     const canvases = [
       document.createElement('canvas'),
       new OffscreenCanvas(1, 1),
@@ -76,8 +107,8 @@ test('renders the same frame when seeking on either canvas type', async ({
         scene.fillRect(stageWidth / 2, stageHeight / 2, 100, 100);
       };
       const sample = (time: number) => {
-        renderer.renderFrame(time, draw);
-        return Array.from(context.getImageData(26, 47, 2, 2).data);
+        renderer.renderFrame(time, draw, { mode: 0, palette });
+        return Array.from(context.getImageData(27, 47, 1, 2).data);
       };
 
       try {
@@ -86,7 +117,7 @@ test('renders the same frame when seeking on either canvas type', async ({
         renderer.dispose();
       }
     });
-  }, '/src/stage/renderer.ts');
+  }, renderModules);
 
   for (const [first, earlier, repeated] of frames) {
     expect(first?.[3]).toBe(255);
@@ -102,9 +133,14 @@ test('renders five ASCII modes, deterministic morphs, and both fallbacks', async
 }) => {
   await page.goto('/?demo');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  const results = await page.evaluate(async (rendererUrl) => {
+  const results = await page.evaluate(async ({ rendererUrl, paletteUrl }) => {
     const { createRenderer }: typeof import('../../web/src/stage/renderer.ts') =
       await import(rendererUrl);
+    const { getPalette }: typeof import('../../web/src/theme/palettes.ts') =
+      await import(paletteUrl);
+    const palettes = (['claude', 'codex', 'gemini'] as const).flatMap((agent) =>
+      ([0, 1, 2] as const).map((variant) => getPalette(agent, variant)),
+    );
     const getContext = OffscreenCanvas.prototype.getContext;
 
     return ['webgl2', 'webgl', 'gradient'].map((backend) => {
@@ -145,7 +181,11 @@ test('renders five ASCII modes, deterministic morphs, and both fallbacks', async
           return signature();
         });
         const morph = [0, 300, 600, 300].map((time) => {
-          renderer.renderFrame(time, draw, { fromMode: 0, mode: 1, time: 400 });
+          renderer.renderFrame(time, draw, {
+            fromMode: 0,
+            mode: 1,
+            time: 400,
+          });
           return signature();
         });
         renderer.renderFrame(200, draw, {
@@ -157,12 +197,17 @@ test('renders five ASCII modes, deterministic morphs, and both fallbacks', async
         const reduced = signature();
         renderer.renderFrame(0, draw, { mode: 0, time: 1200 });
         const later = signature();
+        const paletteFrames = [...palettes, getPalette()].map((palette) => {
+          renderer.renderFrame(0, draw, { mode: 0, time: 400, palette });
+          return signature();
+        });
         return {
           attempts,
           modes,
           morph,
           reduced,
           later,
+          paletteFrames,
           top: context.getImageData(90, 0, 1, 1).data[0],
           center: context.getImageData(90, 160, 1, 1).data[0],
         };
@@ -173,13 +218,18 @@ test('renders five ASCII modes, deterministic morphs, and both fallbacks', async
         });
       }
     });
-  }, '/src/stage/renderer.ts');
+  }, renderModules);
 
   expect(results.map(({ attempts }) => attempts)).toEqual([
     ['webgl2'],
     ['webgl2', 'webgl'],
     ['webgl2', 'webgl'],
   ]);
+  for (const { modes, paletteFrames } of results) {
+    expect(new Set(paletteFrames).size).toBe(9);
+    expect(paletteFrames[0]).toBe(modes[0]);
+    expect(paletteFrames.at(-1)).toBe(paletteFrames[0]);
+  }
   for (const { modes, morph, reduced, later } of results.slice(0, 2)) {
     expect(new Set(modes).size).toBe(5);
     expect(morph[0]).toBe(modes[0]);
@@ -201,10 +251,11 @@ test('draws localized status, progress, and a time-driven prompt on the export c
   await page.goto('/?demo');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const results = await page.evaluate(
-    async ({ chromeUrl, rendererUrl, locales }) => {
+    async ({ chromeUrl, rendererUrl, paletteUrl, locales }) => {
       const { drawStoryFrame } = await import(chromeUrl);
       const { createRenderer, stageFont, stageWidth, stageHeight } =
         await import(rendererUrl);
+      const { getPalette } = await import(paletteUrl);
       const canvas = new OffscreenCanvas(stageWidth, stageHeight);
       const renderer = createRenderer(canvas);
       const context = canvas.getContext('2d');
@@ -217,11 +268,13 @@ test('draws localized status, progress, and a time-driven prompt on the export c
         labels.push(label);
         fillText(label, x, y, width);
       };
-      const accent = (x: number, y: number) =>
-        context.getImageData(x, y, 1, 1).data[0] === 240;
-
       try {
-        return locales.map(({ locale, messages }) => {
+        return locales.map(({ locale, messages, variant, accentRgb }) => {
+          const palette = getPalette('gemini', variant);
+          const accent = (x: number, y: number) => {
+            const { data } = context.getImageData(x, y, 1, 1);
+            return accentRgb.every((channel, index) => data[index] === channel);
+          };
           const format = new Intl.NumberFormat(locale);
           context.font = `${stageFont}, ui-monospace, monospace`;
           const cursorX = Math.floor(
@@ -238,9 +291,14 @@ test('draws localized status, progress, and a time-driven prompt on the export c
             labels.length = 0;
             renderer.renderFrame(
               time,
-              (scene: OffscreenCanvasRenderingContext2D) => {
-                drawStoryFrame(scene, time, {
+              (
+                scene: OffscreenCanvasRenderingContext2D,
+                timestamp: number,
+                activePalette: typeof palette,
+              ) => {
+                drawStoryFrame(scene, timestamp, {
                   draw: () => {},
+                  palette: activePalette,
                   status: messages.scaffoldStatus,
                   prompt:
                     position === 1
@@ -252,6 +310,7 @@ test('draws localized status, progress, and a time-driven prompt on the export c
                   reducedMotion,
                 });
               },
+              { mode: 0, palette },
             );
             return {
               labels: [...labels],
@@ -273,10 +332,10 @@ test('draws localized status, progress, and a time-driven prompt on the export c
     },
     {
       chromeUrl: '/src/stage/scene/bar.ts',
-      rendererUrl: '/src/stage/renderer.ts',
+      ...renderModules,
       locales: [
-        { locale: 'en', messages: en },
-        { locale: 'id', messages: id },
+        { locale: 'en', messages: en, variant: 0, accentRgb: [143, 180, 255] },
+        { locale: 'id', messages: id, variant: 1, accentRgb: [183, 155, 255] },
       ],
     },
   );
@@ -322,16 +381,18 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
       const { Player } = await import(playerUrl);
 
       document.getElementById('root')?.remove();
-      const mount = document.createElement('main');
+      const mount = document.createElement('div');
       document.body.append(mount);
       ReactDOM.createRoot(mount).render(
         React.createElement(Player, {
           messages,
+          agent: 'gemini',
           slides: ['Synthetic first slide', 'Synthetic second slide'].map(
-            (a11y) => ({
+            (a11y, paletteVariant) => ({
               id: a11y,
               a11y,
               status: a11y,
+              paletteVariant,
               draw: (context: CanvasRenderingContext2D, time: number) => {
                 context.fillStyle = `rgb(${Math.floor(time / 8) % 256}, 0, 0)`;
                 context.fillRect(0, 0, 1080, 1920);
@@ -360,9 +421,21 @@ test('navigates and pauses the stage through its overlay and keyboard', async ({
           canvas.getContext('2d')?.getImageData(0, 0, 1, 1).data[0],
       );
   await expect(live).toHaveText('Synthetic first slide');
+  await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#3d7bff');
   await expect(previous).toBeDisabled();
   await next.tap();
   await expect(live).toHaveText('Synthetic second slide');
+  await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#8f5cff');
+  await expect
+    .poll(() =>
+      page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+        const x = Math.floor((116 * canvas.width) / 1080);
+        const y = Math.floor((88 * canvas.height) / 1920);
+        const pixel = canvas.getContext('2d')?.getImageData(x, y, 1, 1).data;
+        return pixel && Array.from(pixel);
+      }),
+    )
+    .toEqual([183, 155, 255, 255]);
   await expect(next).toBeDisabled();
   await page.keyboard.press('ArrowLeft');
   await expect(live).toHaveText('Synthetic first slide');

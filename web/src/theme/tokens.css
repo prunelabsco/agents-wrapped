@@ -3,7 +3,6 @@
   --ink: #f2efe9;
   --ink-dim: rgba(242, 239, 233, 0.6);
   --line: rgba(255, 255, 255, 0.12);
-  --claude-scaffold-ambient: #6b2c1740;
 
   color: var(--ink);
   background: var(--bg);

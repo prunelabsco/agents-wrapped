@@ -1,5 +1,5 @@
 import type { SceneContext } from '../stage/renderer';
-import { claudeVariantOne } from '../theme/palettes';
+import type { Palette } from '../theme/palettes';
 
 export function drawProgressBar(
   context: SceneContext,
@@ -9,6 +9,7 @@ export function drawProgressBar(
   position: number,
   total: number,
   format: Intl.NumberFormat,
+  { colors, text }: Palette,
 ) {
   const label = `${format.format(position)}/${format.format(total)}`;
   const labelWidth = Math.min(context.measureText(label).width, width);
@@ -19,12 +20,11 @@ export function drawProgressBar(
     const step = trackWidth / segments;
     const size = Math.min(12, step - 3);
     for (let index = 0; index < segments; index++) {
-      context.fillStyle =
-        index < filled ? claudeVariantOne.text : claudeVariantOne.colors[1];
+      context.fillStyle = index < filled ? text : colors[1];
       context.fillRect(x + index * step, y - 6, size, 12);
     }
   }
-  context.fillStyle = claudeVariantOne.text;
+  context.fillStyle = text;
   context.textAlign = 'right';
   context.fillText(label, x + width, y, width);
 }

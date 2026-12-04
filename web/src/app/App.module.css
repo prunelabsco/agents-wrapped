@@ -4,7 +4,7 @@
   place-items: center;
   background: radial-gradient(
     ellipse at center,
-    var(--claude-scaffold-ambient),
+    color-mix(in srgb, var(--palette-glow) 14%, transparent),
     transparent 70%
   );
 }

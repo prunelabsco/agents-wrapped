@@ -1,14 +1,14 @@
 import { stageWidth, stageHeight, type SceneContext } from '../stage/renderer';
 import { drawBarLabel } from '../stage/scene/text';
-import { claudeVariantOne } from '../theme/palettes';
+import type { Palette } from '../theme/palettes';
 
 export function drawPromptBar(
   context: SceneContext,
   prompt: string,
   time: number,
   reducedMotion: boolean,
+  { colors, text }: Palette,
 ) {
-  const { colors, text } = claudeVariantOne;
   const x = 42;
   const y = stageHeight - 164;
   const width = stageWidth - 2 * x;

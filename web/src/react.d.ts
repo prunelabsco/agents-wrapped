@@ -34,7 +34,11 @@ declare module 'react/jsx-runtime' {
     }
 
     interface IntrinsicElements {
-      main: { className?: string; children?: Element };
+      main: {
+        className?: string;
+        style?: Record<`--${string}`, string>;
+        children?: Element;
+      };
       div: {
         className?: string;
         ref?: RefObject<HTMLDivElement | null>;

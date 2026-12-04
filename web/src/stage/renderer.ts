@@ -1,4 +1,4 @@
-import { claudeVariantOne } from '../theme/palettes.js';
+import { getPalette, type Palette } from '../theme/palettes.js';
 import { createAsciiShader, type ShaderFrame } from './shader/gl.js';
 
 export const stageWidth = 1080;
@@ -8,7 +8,11 @@ export const stageFont = '600 35px "JetBrains Mono Variable"';
 type StageCanvas = HTMLCanvasElement | OffscreenCanvas;
 export type SceneContext =
   CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-type Draw = (context: SceneContext, time: number) => void;
+export type SceneDraw = (
+  context: SceneContext,
+  time: number,
+  palette: Palette,
+) => void;
 
 export function createRenderer(canvas: StageCanvas) {
   const context = canvas.getContext('2d');
@@ -30,11 +34,12 @@ export function createRenderer(canvas: StageCanvas) {
 
   const renderFrame = (
     time: number,
-    draw: Draw,
-    shaderFrame: ShaderFrame = { mode: 0 },
+    draw: SceneDraw,
+    frame: ShaderFrame & { palette?: Palette } = { mode: 0 },
   ) => {
     const { width, height } = canvas;
     if (!width || !height) return;
+    const palette = frame.palette ?? getPalette();
     context.save();
     try {
       context.resetTransform();
@@ -47,7 +52,7 @@ export function createRenderer(canvas: StageCanvas) {
         shader.canvas.width = width;
         shader.canvas.height = height;
       }
-      const drawn = shader?.draw(width, height, time, shaderFrame);
+      const drawn = shader?.draw(width, height, time, frame, palette.colors);
       if (shader && drawn) context.drawImage(shader.canvas, 0, 0);
 
       context.setTransform(
@@ -58,9 +63,9 @@ export function createRenderer(canvas: StageCanvas) {
         0,
         0,
       );
-      if (!drawn) drawFallback(context);
+      if (!drawn) drawFallback(context, palette);
       context.beginPath();
-      draw(context, time);
+      draw(context, time, palette);
     } finally {
       context.restore();
     }
@@ -74,8 +79,7 @@ export function createRenderer(canvas: StageCanvas) {
   };
 }
 
-function drawFallback(context: SceneContext) {
-  const { colors, glow } = claudeVariantOne;
+function drawFallback(context: SceneContext, { colors, glow }: Palette) {
   const background = context.createLinearGradient(0, 0, 0, stageHeight);
   background.addColorStop(0, colors[1]);
   background.addColorStop(0.23, colors[0]);
