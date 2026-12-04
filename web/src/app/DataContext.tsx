@@ -4,7 +4,7 @@ import {
   type WrappedData,
 } from '../../../src/shared/schema';
 
-interface ViewerData {
+export interface ViewerData {
   recap: WrappedData | null;
   hideProjects: boolean;
 }

@@ -1,17 +1,13 @@
-import { useEffect, useState } from 'react';
-import type { AgentId } from '../../../src/shared/schema';
+import { useContext, useEffect, useState } from 'react';
 import type { Language } from '../i18n/detect';
 import { en } from '../i18n/en';
 import { id } from '../i18n/id';
 import { Player } from '../player/Player';
+import { slideRegistry } from '../slides/registry';
+import { DataContext } from './DataContext';
 
-export function App({
-  initialLanguage,
-  agent,
-}: {
-  initialLanguage: Language;
-  agent?: AgentId;
-}) {
+export function App({ initialLanguage }: { initialLanguage: Language }) {
+  const data = useContext(DataContext);
   const [language, setLanguage] = useState(initialLanguage);
   const messages = language === 'id' ? id : en;
 
@@ -33,15 +29,8 @@ export function App({
       messages={messages}
       language={language}
       onLanguageToggle={toggleLanguage}
-      agent={agent}
-      slides={[
-        {
-          id: 'scaffold',
-          a11y: `${messages.scaffoldStatus}. ${messages.completePrompt}`,
-          status: messages.scaffoldStatus,
-          draw: () => {},
-        },
-      ]}
+      data={data}
+      definitions={slideRegistry}
     />
   );
 }

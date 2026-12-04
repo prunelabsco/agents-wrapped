@@ -1,64 +1,55 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import styles from '../app/App.module.css';
-import type { Language } from '../i18n/detect';
 import type { Messages } from '../i18n/en';
 import { SpeedControl, type PlaybackSpeed } from '../player/SpeedControl';
 import { bindGestures } from '../player/gestures';
-import type { Palette, PaletteVariant } from '../theme/palettes';
+import type { SlideDef, SlideProps } from '../slides/registry';
+import type { Palette } from '../theme/palettes';
 import { A11yLayer } from './A11yLayer';
 import { drawStoryFrame } from './scene/bar';
 import { glyphFont, glyphs } from './shader/atlas';
 import type { ShaderMode } from './shader/gl';
-import {
-  createRenderer,
-  stageFont,
-  stageHeight,
-  stageWidth,
-  type SceneDraw,
-} from './renderer';
-
-export interface StageSlide {
-  id: string;
-  a11y: string;
-  status: string;
-  shaderMode?: ShaderMode;
-  paletteVariant?: PaletteVariant;
-  draw: SceneDraw;
-}
+import { createRenderer, stageFont, stageHeight, stageWidth } from './renderer';
 
 export function Stage({
   messages,
-  language,
   onLanguageToggle,
   slide,
+  slideProps,
   palette,
   paused,
-  speed,
   onSpeedChange,
   position,
   total,
   controls,
 }: {
   messages: Messages;
-  language: Language;
   onLanguageToggle: () => void;
-  slide: StageSlide;
+  slide: SlideDef;
+  slideProps: SlideProps;
   palette: Palette;
   paused: boolean;
-  speed: PlaybackSpeed;
   onSpeedChange: (speed: PlaybackSpeed) => void;
   position: number;
   total: number;
   controls: Parameters<typeof bindGestures>[1];
 }) {
+  const {
+    locale,
+    data: { speed },
+  } = slideProps;
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const canGoPrevious = position > 1;
   const canGoNext = position < total;
   const prompt = canGoNext ? messages.scaffoldPrompt : messages.completePrompt;
-  const format = new Intl.NumberFormat(language, { useGrouping: false });
+  const a11y = slide.a11y(slideProps);
+  const status = slide.status(slideProps);
+  const format = new Intl.NumberFormat(locale, { useGrouping: false });
   const readFrame = useEffectEvent(() => ({
     slide,
+    slideProps,
+    status,
     palette,
     paused,
     speed,
@@ -102,6 +93,8 @@ export function Stage({
     const tick = (now: number) => {
       const {
         slide: active,
+        slideProps,
+        status,
         palette,
         paused,
         speed,
@@ -119,7 +112,7 @@ export function Stage({
       if (active.id !== slideId) {
         slideId = active.id;
         fromMode = mode;
-        mode = active.shaderMode ?? 0;
+        mode = active.shaderMode;
         elapsed = 0;
       } else {
         elapsed += delta;
@@ -132,9 +125,14 @@ export function Stage({
         elapsed,
         (context, time, activePalette) => {
           drawStoryFrame(context, time, {
-            draw: active.draw,
+            draw: (context, time, palette) =>
+              active.draw(
+                { context, palette, reducedMotion: reduce },
+                time,
+                slideProps,
+              ),
             palette: activePalette,
-            status: active.status,
+            status,
             prompt,
             position,
             total,
@@ -174,7 +172,7 @@ export function Stage({
         width={stageWidth}
         height={stageHeight}
         role="img"
-        aria-label={slide.a11y}
+        aria-label={a11y}
       />
       <div className={styles.overlay}>
         <button
@@ -209,7 +207,7 @@ export function Stage({
           {messages.targetLanguage}
         </button>
       </div>
-      <A11yLayer text={slide.a11y} className={styles.visuallyHidden} />
+      <A11yLayer text={a11y} className={styles.visuallyHidden} />
     </div>
   );
 }

@@ -2,9 +2,12 @@
 declare module 'react' {
   import type { JSX } from 'react/jsx-runtime';
 
-  export function createContext<T>(defaultValue: T): {
+  interface Context<T> {
     Provider(props: { value: T; children?: JSX.Element }): JSX.Element;
-  };
+  }
+
+  export function createContext<T>(defaultValue: T): Context<T>;
+  export function useContext<T>(context: Context<T>): T;
 
   export interface RefObject<T> {
     current: T;

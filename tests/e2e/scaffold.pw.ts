@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { scan } from '../../src/cli/scan.ts';
+import type { WrappedData } from '../../src/shared/schema.ts';
 import { countUp } from '../../web/src/fx/count-up.ts';
 import { decode } from '../../web/src/fx/decode.ts';
 import { stagger } from '../../web/src/fx/stagger.ts';
@@ -12,6 +13,13 @@ const renderModules = {
   rendererUrl: '/src/stage/renderer.ts',
   paletteUrl: '/src/theme/palettes.ts',
 };
+
+const loadDemoRecap = () =>
+  scan(
+    { range: { year: 2026 }, agents: ['claude'], demo: true },
+    { home: '', envVars: {} },
+    () => {},
+  );
 
 test.use({ locale: 'id-ID', deviceScaleFactor: 3, hasTouch: true });
 
@@ -51,6 +59,71 @@ test('computes text, counts, and entrances from the requested time', () => {
   expect(countUp(16, 0, reducedMotion)).toBe(16);
   expect(decode(number, 0, reducedMotion)).toBe(number);
   expect(stagger(2, 0, reducedMotion)).toBe(1);
+});
+
+test('filters conditional slides in registry order', async ({ page }) => {
+  const single = await loadDemoRecap();
+  const multi: WrappedData = {
+    ...single,
+    agents: [...single.agents, { agent: 'codex' }],
+    perAgent: { ...single.perAgent, codex: single.combined },
+  };
+  const claudeChat = { conversations: 1, messages: 2 };
+  await page.goto('/?demo');
+  const ids = await page.evaluate(
+    async ({ registryUrl, recaps }) => {
+      const { slideRegistry, selectSlides } = await import(registryUrl);
+      const [scaffold] = slideRegistry;
+      const definitions = [
+        scaffold,
+        {
+          ...scaffold,
+          id: 'activity',
+          when: ({ stats }: { stats: WrappedData['combined'] | null }) =>
+            (stats?.sessions ?? 0) > 0,
+        },
+        {
+          ...scaffold,
+          id: 'chat',
+          when: ({ recap }: { recap: WrappedData | null }) =>
+            (recap?.claudeChat?.conversations ?? 0) > 0,
+        },
+        {
+          ...scaffold,
+          id: 'lineup',
+          when: ({ recap }: { recap: WrappedData | null }) =>
+            (recap?.agents.length ?? 0) > 1,
+        },
+        { ...scaffold, id: 'summary' },
+      ];
+      return recaps.map((recap) =>
+        selectSlides(definitions, {
+          recap,
+          stats: recap?.combined ?? null,
+          hideProjects: false,
+          speed: 1,
+        }).map(({ id }: { id: string }) => id),
+      );
+    },
+    {
+      registryUrl: '/src/slides/registry.ts',
+      recaps: [
+        null,
+        single,
+        { ...single, claudeChat },
+        multi,
+        { ...multi, claudeChat },
+      ],
+    },
+  );
+
+  expect(ids).toEqual([
+    ['scaffold', 'summary'],
+    ['scaffold', 'activity', 'summary'],
+    ['scaffold', 'activity', 'chat', 'summary'],
+    ['scaffold', 'activity', 'lineup', 'summary'],
+    ['scaffold', 'activity', 'chat', 'lineup', 'summary'],
+  ]);
 });
 
 test('opens both scaffold languages without browser errors', async ({
@@ -96,11 +169,7 @@ test('opens both scaffold languages without browser errors', async ({
   );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-  const recap = await scan(
-    { range: { year: 2026 }, agents: ['claude'], demo: true },
-    { home: '', envVars: {} },
-    () => {},
-  );
+  const recap = await loadDemoRecap();
   let recapRequests = 0;
   await page.route('**/api/data?t=synthetic', (route) => {
     recapRequests += 1;
@@ -475,8 +544,9 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
   );
   if (!reactUrl || !reactDomUrl) throw new Error('Missing React modules');
 
+  const recap = await loadDemoRecap();
   await page.evaluate(
-    async ({ playerUrl, dictionaries, reactUrl, reactDomUrl }) => {
+    async ({ playerUrl, dictionaries, reactUrl, reactDomUrl, recap }) => {
       const { default: React } = await import(reactUrl);
       const { default: ReactDOM } = await import(reactDomUrl);
       const { Player } = await import(playerUrl);
@@ -493,18 +563,39 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
           language,
           messages: dictionaries[language],
           onLanguageToggle: () => setLanguage(language === 'en' ? 'id' : 'en'),
-          agent: 'gemini',
-          slides: ['Synthetic first slide', 'Synthetic second slide'].map(
-            (a11y, paletteVariant) => ({
-              id: a11y,
-              a11y,
-              status: a11y,
-              paletteVariant,
-              draw: (context: CanvasRenderingContext2D, time: number) => {
-                context.canvas.dataset.elapsed = String(time);
+          data: { recap, hideProjects: false },
+          definitions: [
+            { label: 'Synthetic first slide', paletteVariant: 0 },
+            {
+              label: 'Synthetic multi-agent slide',
+              paletteVariant: 2,
+              when: ({ recap }: { recap: WrappedData | null }) =>
+                (recap?.agents.length ?? 0) > 1,
+            },
+            { label: 'Synthetic second slide', paletteVariant: 1 },
+          ].map(({ label, paletteVariant, when }) => ({
+            id: label,
+            a11y: () => label,
+            status: () => label,
+            duration: 5000,
+            shaderMode: 0,
+            paletteVariant,
+            energy: 0,
+            when,
+            draw: (
+              {
+                context,
+                reducedMotion,
+              }: {
+                context: CanvasRenderingContext2D;
+                reducedMotion: boolean;
               },
-            }),
-          ),
+              time: number,
+            ) => {
+              context.canvas.dataset.elapsed = String(time);
+              context.canvas.dataset.reducedMotion = String(reducedMotion);
+            },
+          })),
         });
       }
       ReactDOM.createRoot(mount).render(React.createElement(SyntheticPlayer));
@@ -514,6 +605,11 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
       dictionaries: { en, id },
       reactUrl,
       reactDomUrl,
+      recap: {
+        ...recap,
+        agents: [{ agent: 'gemini' }],
+        perAgent: { gemini: recap.combined },
+      },
     },
   );
 
@@ -644,6 +740,7 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
   expect(hiddenCursor).not.toEqual(visibleCursor);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect((await advance(16)) - beforeReducedMotion).toBe(24);
+  await expect(canvas).toHaveAttribute('data-reduced-motion', 'true');
   expect(await cursorColor()).toEqual(visibleCursor);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await advance(16);
