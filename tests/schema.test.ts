@@ -98,6 +98,8 @@ it('exports bundled demo and scanned fixture data through the CLI', async () => 
   try {
     const demoArgs = [
       '--demo',
+      '--agent',
+      'claude',
       '--year',
       '2024',
       '--json',
@@ -139,7 +141,7 @@ it('exports bundled demo and scanned fixture data through the CLI', async () => 
     expect(scan.status, scan.stderr).toBe(0);
     expect(scan.stdout).toBe('');
     const data = await readRecap('scan.wrapped.json');
-    expect(data.agents).toEqual([{ agent: 'claude' }]);
+    expect(data.agents).toEqual([{ agent: 'claude', partial: true }]);
     expect(data.combined.sessions).toBe(7);
     expect(data.combined.persona?.code).toMatch(/^[BE][SD][LO][QD]$/u);
     expect(data.combined.persona).toEqual(data.perAgent.claude?.persona);

@@ -28,7 +28,12 @@ function toYearStats(
   };
 }
 
-function demoEvents(year: number): NormalizedEvent[] {
+function demoEvents(
+  year: number,
+  agents: readonly AgentId[],
+): NormalizedEvent[] {
+  if (agents.length !== 1 || agents[0] !== 'claude')
+    return multiDemoEvents(year, agents);
   const day = `${String(year).padStart(4, '0')}-06-15`;
   const base = {
     agent: 'claude',
@@ -67,6 +72,99 @@ function demoEvents(year: number): NormalizedEvent[] {
       },
     },
   ];
+}
+
+function multiDemoEvents(
+  year: number,
+  agents: readonly AgentId[],
+): NormalizedEvent[] {
+  const scenarios = [
+    {
+      month: '01',
+      day: '05',
+      prompt: '/review Review the deployment checklist.',
+      tool: 'Read',
+      file: 'docs/launch.md',
+    },
+    {
+      month: '03',
+      day: '19',
+      prompt: 'Fix the timeline layout on narrow screens.',
+      tool: 'Edit',
+      file: 'src/timeline.tsx',
+    },
+    {
+      month: '04',
+      day: '12',
+      prompt:
+        'Please refactor the data loader and add tests for the yearly timeline boundary.',
+      tool: 'Bash',
+      file: 'test_timeline.py',
+    },
+    {
+      month: '08',
+      day: '16',
+      prompt: 'Deploy the export worker update.',
+      tool: 'Task',
+      file: 'worker.ts',
+    },
+    {
+      month: '11',
+      day: '02',
+      prompt: 'Write documentation for share cards.',
+      tool: 'Edit',
+      file: 'README.md',
+    },
+  ];
+  const models = {
+    claude: 'claude-sonnet-4-6',
+    codex: 'gpt-5.2-codex',
+    gemini: 'gemini-3-pro-preview',
+  };
+  const places = { claude: 'cli', codex: 'Codex Desktop', gemini: 'vscode' };
+  const projects = ['Harbor', 'Atlas', 'Kite'];
+  const YYYY = String(year).padStart(4, '0');
+  return scenarios.flatMap(({ month, day, prompt, tool, file }, index) =>
+    agents.flatMap((agent, position): NormalizedEvent[] => {
+      if (position === 2 && index % 2 === 1) return [];
+      const projectName = projects[index % projects.length];
+      const start = position * 8;
+      const date = `${YYYY}-${month}-${day}T${index % 2 === 0 ? '13' : '21'}`;
+      const ts = (offset: number) =>
+        `${date}:${String(start + offset).padStart(2, '0')}:00Z`;
+      const base = {
+        agent,
+        projectName,
+        projectKey: projectName?.toLowerCase(),
+        sessionId: `demo-${agent}-${index}`,
+        model: models[agent],
+        entrypoint: places[agent],
+      };
+      return [
+        { ...base, ts: ts(0), kind: 'user_prompt', text: prompt },
+        {
+          ...base,
+          ts: ts(2),
+          kind: 'tool_call',
+          toolName: tool,
+          filePaths: [file],
+        },
+        { ...base, ts: ts(4), kind: 'assistant_message' },
+        {
+          ...base,
+          ts: ts(5),
+          kind: 'usage',
+          usage: {
+            input: (index + 3) * 2700,
+            output: 1300,
+            cacheRead: 450,
+            cacheWrite: 0,
+            reasoning: 240,
+          },
+        },
+      ];
+    }),
+  );
 }
 
 interface ScanOptions {
@@ -119,8 +217,7 @@ export async function scan(
           return { source, events, fallback };
         }),
       );
-  const events =
-    demo && agents.includes('claude') ? demoEvents(range.year) : [];
+  const events = demo ? demoEvents(range.year, agents) : [];
   const fallbackByAgent: Parameters<typeof aggregateYear>[2] = {};
   for (const result of sources) {
     if (!result) continue;
@@ -135,8 +232,14 @@ export async function scan(
     ? await readClaudeExport(claudeExport, range, ({ message }) => {
         throw new Error(message);
       })
-    : undefined;
-  const { combined, perAgent } = aggregateYear(events, range, fallbackByAgent);
+    : demo && agents.length > 1 && agents.includes('claude')
+      ? { conversations: 3, messages: 12 }
+      : undefined;
+  const { combined, perAgent, multiAgent } = aggregateYear(
+    events,
+    range,
+    fallbackByAgent,
+  );
   const rankedAgents = agents.flatMap((agent) => {
     const stats = perAgent[agent];
     if (!stats) return [];
@@ -150,7 +253,10 @@ export async function scan(
     version: 1,
     year: range.year,
     generatedAt: new Date().toISOString(),
-    agents: rankedAgents.map(({ agent }) => ({ agent })),
+    agents: rankedAgents.map(({ agent }) => ({
+      agent,
+      ...(partialAgents.has(agent) && { partial: true }),
+    })),
     combined: toYearStats(combined, diagnostics.partial, range.year),
     perAgent: Object.fromEntries(
       rankedAgents.map(({ agent, stats }) => [
@@ -158,6 +264,7 @@ export async function scan(
         toYearStats(stats, partialAgents.has(agent), range.year),
       ]),
     ),
+    multiAgent,
     claudeChat,
     diagnostics,
   } satisfies WrappedData);

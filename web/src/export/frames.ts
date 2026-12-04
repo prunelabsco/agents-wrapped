@@ -30,18 +30,19 @@ export interface ExportRequest {
 
 export function exportData(data: ViewData, hideProjects: boolean): ViewData {
   if (!hideProjects || !data.stats) return { ...data, hideProjects };
-  const stats = {
-    ...data.stats,
-    firstPrompt: data.stats.firstPrompt && {
-      ...data.stats.firstPrompt,
+  const anonymize = (stats: NonNullable<ViewData['stats']>) => ({
+    ...stats,
+    firstPrompt: stats.firstPrompt && {
+      ...stats.firstPrompt,
       text: '•••',
     },
-    projects: data.stats.projects.map((row, index) => ({
+    projects: stats.projects.map((row, index) => ({
       ...row,
       key: projectAlias(index),
       label: projectAlias(index),
     })),
-  };
+  });
+  const stats = anonymize(data.stats);
   return {
     ...data,
     hideProjects,
@@ -49,7 +50,12 @@ export function exportData(data: ViewData, hideProjects: boolean): ViewData {
     recap: data.recap && {
       ...data.recap,
       combined: stats,
-      perAgent: {},
+      perAgent: Object.fromEntries(
+        Object.entries(data.recap.perAgent).map(([agent, agentStats]) => [
+          agent,
+          anonymize(agentStats),
+        ]),
+      ),
       diagnostics: { ...data.recap.diagnostics, notes: [] },
     },
   };

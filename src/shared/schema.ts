@@ -83,7 +83,10 @@ const rankedSchema = z.object({
 });
 
 // TODO: Finalize the nested contracts as each feature lands (ADAPTERS.md §1.3, COMPONENTS.md §3).
-const agentSummarySchema = z.object({ agent: agentIdSchema });
+const agentSummarySchema = z.object({
+  agent: agentIdSchema,
+  partial: z.boolean().optional(),
+});
 const monthStorySchema = z.object({
   month: z.int().min(1).max(12),
   activeDays: countSchema.default(0),
@@ -128,7 +131,14 @@ const tradingCardSchema = z.object({
   tokens: countSchema,
   tool: z.string().optional(),
 });
-const multiAgentStatsSchema = z.strictObject({});
+const multiAgentStatsSchema = z.object({
+  switches: z
+    .array(
+      z.object({ from: agentIdSchema, to: agentIdSchema, count: countSchema }),
+    )
+    .default([]),
+});
+export type MultiAgentStats = z.infer<typeof multiAgentStatsSchema>;
 const chatStatsSchema = z.strictObject({
   conversations: countSchema,
   messages: countSchema,

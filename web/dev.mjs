@@ -15,7 +15,13 @@ const recap = await scan(
   { home: '', envVars: {} },
   () => {},
 );
+const multiRecap = await scan(
+  { range: { year: 2026 }, agents: ['claude', 'codex', 'gemini'], demo: true },
+  { home: '', envVars: {} },
+  () => {},
+);
 const demoJson = JSON.stringify(recap);
+const multiJson = JSON.stringify(multiRecap);
 const server = await createServer({
   configFile,
   plugins: [
@@ -28,7 +34,7 @@ const server = await createServer({
             return;
           }
           response.setHeader('Content-Type', 'application/json; charset=utf-8');
-          response.end(demoJson);
+          response.end(request.url === '/?agents=all' ? multiJson : demoJson);
         });
       },
     },

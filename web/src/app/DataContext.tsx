@@ -22,7 +22,9 @@ export async function loadViewerData(url: URL): Promise<ViewerData> {
 
   const recapUrl = token
     ? `/api/data?${new URLSearchParams({ t: token })}`
-    : '/api/demo';
+    : url.searchParams.get('demo') === 'multi'
+      ? '/api/demo?agents=all'
+      : '/api/demo';
   const response = await fetch(recapUrl);
   if (!response.ok) throw new Error('Could not load recap.');
   return {

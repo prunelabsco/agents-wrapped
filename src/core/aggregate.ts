@@ -2,6 +2,7 @@ import type {
   AgentId,
   DailyFallbackStats,
   NormalizedEvent,
+  MultiAgentStats,
   TokenUsage,
   YearRange,
   YearStats,
@@ -237,6 +238,41 @@ function summarize(
   return stats;
 }
 
+function summarizeSwitches(
+  activity: readonly TimedEvent[],
+): MultiAgentStats['switches'] {
+  const switches = new Map<string, MultiAgentStats['switches'][number]>();
+  let previous: TimedEvent | undefined;
+  for (const current of activity) {
+    if (
+      current.event.kind !== 'user_prompt' ||
+      current.event.isSubagent ||
+      !current.event.text?.trim()
+    )
+      continue;
+    const to = current.event.agent;
+    const from = previous?.event.agent;
+    if (
+      previous &&
+      from &&
+      from !== to &&
+      current.timestamp - previous.timestamp <= 30 * 60_000
+    ) {
+      const key = `${from}/${to}`;
+      const total = switches.get(key) ?? { from, to, count: 0 };
+      total.count++;
+      switches.set(key, total);
+    }
+    previous = current;
+  }
+  return [...switches.values()].sort(
+    (a, b) =>
+      b.count - a.count ||
+      a.from.localeCompare(b.from, 'en') ||
+      a.to.localeCompare(b.to, 'en'),
+  );
+}
+
 export function aggregateYear(
   events: Iterable<NormalizedEvent>,
   range: YearRange,
@@ -244,6 +280,7 @@ export function aggregateYear(
 ): {
   combined: ActivityStats;
   perAgent: Partial<Record<AgentId, ActivityStats>>;
+  multiAgent?: MultiAgentStats;
 } {
   const year = yearCalendar(range);
   const activity: TimedEvent[] = [];
@@ -296,5 +333,7 @@ export function aggregateYear(
   }
   const combined = summarize(activity, fallback, year);
   combined.cards = finishCards(cards);
-  return { combined, perAgent };
+  const multiAgent =
+    agents.size > 1 ? { switches: summarizeSwitches(activity) } : undefined;
+  return { combined, perAgent, multiAgent };
 }
