@@ -1,2 +1,4 @@
-// TODO: Implement this module as described in .docs/ADAPTERS.md §5.
-export {};
+import type { AgentAdapter } from '../shared/schema.ts';
+import { claudeAdapter } from './claude/index.ts';
+
+export const adapters: readonly AgentAdapter[] = [claudeAdapter];

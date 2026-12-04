@@ -136,9 +136,9 @@ interface YearStats {
   tokens: TokenUsage;
   valueUsd?: { amount: number; pricingDate: string }; // perkiraan
   months: MonthStory[];         // untuk Time Machine, 12 item
-  persona: Persona;
-  devAge: DevAge;
-  twin: AgentTwin;
+  persona?: Persona;           // hanya jika hasil heuristik tersedia
+  devAge?: DevAge;
+  twin?: AgentTwin;
   cards: TradingCard[];
 }
 ```

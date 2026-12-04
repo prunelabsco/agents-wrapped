@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const agentIdSchema = z.enum(['claude', 'codex', 'gemini']);
+export const agentIdSchema = z.enum(['claude', 'codex', 'gemini']);
 export type AgentId = z.infer<typeof agentIdSchema>;
 
 type EventKind =
@@ -131,9 +131,9 @@ const yearStatsSchema = z.object({
     .object({ amount: z.number().nonnegative(), pricingDate: z.iso.date() })
     .optional(),
   months: z.array(monthStorySchema).length(12),
-  persona: personaSchema,
-  devAge: devAgeSchema,
-  twin: agentTwinSchema,
+  persona: personaSchema.optional(),
+  devAge: devAgeSchema.optional(),
+  twin: agentTwinSchema.optional(),
   cards: z.array(tradingCardSchema).max(6),
 });
 export type YearStats = z.infer<typeof yearStatsSchema>;

@@ -1,3 +1,8 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { wrappedDataSchema, type YearStats } from '../src/shared/schema.ts';
 
@@ -47,3 +52,80 @@ it('validates a v1 aggregate and rejects a malformed histogram', () => {
     }).success,
   ).toBe(false);
 });
+
+it('exports bundled demo and scanned fixture data through the CLI', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'agents-wrapped-cli-'));
+  const fixture = fileURLToPath(
+    new URL('../fixtures/claude/', import.meta.url),
+  );
+  const entry = fileURLToPath(new URL('../src/cli/main.ts', import.meta.url));
+  const run = (args: string[], config: string) =>
+    spawnSync(
+      process.execPath,
+      ['--experimental-strip-types', entry, ...args],
+      {
+        cwd: directory,
+        encoding: 'utf8',
+        env: {
+          HOME: directory,
+          USERPROFILE: directory,
+          CLAUDE_CONFIG_DIR: config,
+          TZ: 'Asia/Jakarta',
+        },
+      },
+    );
+
+  try {
+    const demoArgs = [
+      '--demo',
+      '--year',
+      '2024',
+      '--json',
+      'demo.wrapped.json',
+    ];
+    const demo = run(demoArgs, join(directory, 'absent'));
+    expect(demo.status, demo.stderr).toBe(0);
+    const readRecap = async (name: string) =>
+      wrappedDataSchema.parse(
+        JSON.parse(await readFile(join(directory, name), 'utf8')),
+      );
+    const demoData = await readRecap('demo.wrapped.json');
+    expect(demoData.year).toBe(2024);
+    expect(demoData.combined.calendar).toHaveLength(366);
+    expect(demoData.combined.sessions).toBe(1);
+    expect(demoData.combined.persona).toBeUndefined();
+    expect(demoData.combined.devAge).toBeUndefined();
+    expect(demoData.combined.twin).toBeUndefined();
+    expect(run(demoArgs, fixture).status).toBe(1);
+
+    const scan = run(
+      [
+        '--year',
+        '2026',
+        '--agent',
+        'claude',
+        '--claude-export',
+        join(fixture, 'export.zip'),
+        '--json',
+        'scan.wrapped.json',
+      ],
+      fixture,
+    );
+    expect(scan.status, scan.stderr).toBe(0);
+    expect(scan.stdout).toBe('');
+    const data = await readRecap('scan.wrapped.json');
+    expect(data.agents).toEqual([{ agent: 'claude' }]);
+    expect(data.combined.sessions).toBe(7);
+    expect(data.claudeChat).toEqual({ conversations: 2, messages: 2 });
+    expect(data.diagnostics).toMatchObject({ skippedLines: 1, partial: true });
+
+    expect(run(['--year', '20.26'], fixture).status).toBe(1);
+    expect(run(['--port', '65536'], fixture).status).toBe(1);
+    expect(run(['--agent', 'claud'], fixture).status).toBe(1);
+    expect(
+      run(['--demo', '--claude-export', 'unused.zip'], fixture).status,
+    ).toBe(1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 15_000);
