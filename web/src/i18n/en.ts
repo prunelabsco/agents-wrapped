@@ -46,6 +46,7 @@ export const en = {
   clockEven: 'Activity was evenly spread across all 24 hours',
   clockTied: 'Multiple hours tied for peak activity',
   bigDayStatus: 'Busiest day',
+  bigDayUnit: 'Recorded activity',
   bigDayEvent: '{count} event',
   bigDayEvents: '{count} events',
   receiptTitle: 'Token receipt',

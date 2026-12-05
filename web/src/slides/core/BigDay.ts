@@ -41,7 +41,7 @@ export const bigDaySlide: SlideDef = {
     drawStat(
       scene,
       new Intl.NumberFormat(props.locale).format(shown),
-      props.t('bigDayStatus'),
+      props.t('bigDayUnit'),
       dayLabel(props),
     );
   },

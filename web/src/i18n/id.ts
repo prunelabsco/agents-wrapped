@@ -48,6 +48,7 @@ export const id = {
   clockEven: 'Aktivitas merata di semua jam',
   clockTied: 'Beberapa jam sama sibuknya',
   bigDayStatus: 'Hari tersibuk',
+  bigDayUnit: 'Aktivitas tercatat',
   bigDayEvent: '{count} aktivitas',
   bigDayEvents: '{count} aktivitas',
   receiptTitle: 'Struk token',

@@ -1460,6 +1460,7 @@ test('shows activity and token estimates in registry order in both languages', a
   expect(frames[0].first.bars).toHaveLength(3);
   expect(frames[0].first.bars[0] / frames[0].first.bars[1]).toBeCloseTo(2);
   expect(frames[0].first.bars[2]).toBeCloseTo(frames[0].first.bars[0]);
+  expect(frames[1].final.text).toContain(id.bigDayUnit);
 
   const next = page.getByRole('button', { name: en.nextSlide });
   await page.goto('/?t=zero&lang=en');
