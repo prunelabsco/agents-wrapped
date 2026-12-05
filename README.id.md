@@ -9,8 +9,8 @@ Agents Wrapped merangkum setahun aktivitas Claude Code, Codex, dan Gemini CLI di
 Pakai Node.js 22 atau yang lebih baru. Setelah paket terbit, jalankan demo dengan data sintetis bawaan.
 
 ```sh
-npx @kearakha/agents-wrapped --demo
-npx @kearakha/agents-wrapped --demo --agent claude --lang id
+npx @prunelabsco/agents-wrapped --demo
+npx @prunelabsco/agents-wrapped --demo --agent claude --lang id
 ```
 
 Untuk mencoba dari checkout lokal, pasang dependensi yang terkunci lalu build.

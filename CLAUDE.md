@@ -4,7 +4,7 @@ Instruksi untuk AI agent (Claude Code, Codex, atau lainnya) yang mengerjakan rep
 
 ## Apa project ini
 
-CLI `npx @kearakha/agents-wrapped` yang membaca riwayat AI coding agent (Claude Code, Codex CLI, Gemini CLI) di laptop user, lalu membuka halaman web lokal berisi story "Wrapped" tahunan dengan visual ASCII shader. Semua data diproses lokal.
+CLI `npx @prunelabsco/agents-wrapped` yang membaca riwayat AI coding agent (Claude Code, Codex CLI, Gemini CLI) di laptop user, lalu membuka halaman web lokal berisi story "Wrapped" tahunan dengan visual ASCII shader. Semua data diproses lokal.
 
 ## Baca dulu sebelum kerja
 

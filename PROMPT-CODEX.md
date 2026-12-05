@@ -22,7 +22,7 @@ Sebelum mengubah file, tulis ringkasan maksimal 10 poin: apa yang akan kamu buat
 
 LANGKAH 3. KERJAKAN FASE 0 (SCAFFOLD) SAJA
 Ikuti checklist "Fase 0: Scaffold" di .docs/PLAN.md:
-- Satu package npm (bukan monorepo) bernama "@kearakha/agents-wrapped" dengan publishConfig.access "public", pnpm 12.26.0 lewat field packageManager, engines node >=22.
+- Satu package npm (bukan monorepo) bernama "@prunelabsco/agents-wrapped" dengan publishConfig.access "public", pnpm 12.26.0 lewat field packageManager, engines node >=22.
 - Versi paket persis sesuai tabel di .docs/STACK.md. Kalau sebuah versi tidak bisa diinstall, berhenti dan laporkan, jangan ganti major sendiri.
 - TypeScript 7.0.2 strict + noUncheckedIndexedAccess.
 - CLI: src/cli/main.ts dibundel tsdown ke dist/cli.js (dengan shebang), bin "agents-wrapped".

@@ -5,7 +5,7 @@ Peta modul dan komponen. Ibarat denah rumah: ruangan apa saja, isinya apa, dan p
 ## 1. Alur besar
 
 ```
-npx @kearakha/agents-wrapped
+npx @prunelabsco/agents-wrapped
    │
    ├─ cli/main.ts          baca flag, cetak banner
    ├─ adapters/registry    deteksi agent yang terpasang

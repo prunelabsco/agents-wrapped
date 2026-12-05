@@ -8,7 +8,7 @@ Fase pengembangan. Kerjakan berurutan. Centang `[x]` saat selesai dan commit per
 |---|---|---|---|
 | Q1 | Agent Twin itu kembaran dengan apa? | **DIKUNCI (Rakha, 4 Des 2026):** arketipe developer fiktif (mis. "Si Pemadam Kebakaran", "Arsitek Subuh"), dipilih lewat kemiripan gaya kerja. Bukan tokoh nyata. | Fase 5 |
 | Q2 | Cara render dan export video | **DIKUNCI (Rakha, 4 Des 2026):** satu jalur render, slide digambar penuh di kanvas (WebGL + 2D), export offline via WebCodecs + mediabunny dengan preset. Lihat COMPONENTS.md §5. | Fase 3, 6 |
-| Q3 | Nama package npm | **DIKUNCI (Rakha, 4 Des 2026):** `@kearakha/agents-wrapped` (scoped, karena `agents-wrapped` sudah dipakai proyek lain). Jalankan `npx @kearakha/agents-wrapped`. Nama perintah setelah install global tetap `agents-wrapped`. | Fase 0, 7 |
+| Q3 | Nama package npm | **DIKUNCI (Rakha, 5 Des 2026, ganti dari `@kearakha`):** `@prunelabsco/agents-wrapped` (scoped di org npm Prunelabs, karena `agents-wrapped` sudah dipakai proyek lain). Jalankan `npx @prunelabsco/agents-wrapped`. Nama perintah setelah install global tetap `agents-wrapped`. | Fase 0, 7 |
 | Q4 | Bahasa UI | **DIKUNCI (Rakha, 4 Des 2026):** Inggris sebagai bahasa umum + Indonesia. Otomatis ikut locale sistem (`id` jadi Indonesia, selain itu Inggris), bisa dipaksa `--lang` dan diganti di UI. Docs internal tetap Bahasa Indonesia. | Fase 0 |
 | Q5 | Lisensi | MIT | Fase 7 |
 

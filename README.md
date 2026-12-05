@@ -9,8 +9,8 @@ Agents Wrapped turns a year of local Claude Code, Codex, and Gemini CLI activity
 Use Node.js 22 or later. Once the package is published, start with a demo that uses bundled synthetic data.
 
 ```sh
-npx @kearakha/agents-wrapped --demo
-npx @kearakha/agents-wrapped --demo --agent claude --lang id
+npx @prunelabsco/agents-wrapped --demo
+npx @prunelabsco/agents-wrapped --demo --agent claude --lang id
 ```
 
 To try a local checkout, install the pinned dependencies and build first.

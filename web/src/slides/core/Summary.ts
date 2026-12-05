@@ -182,6 +182,6 @@ export const summarySlide: SlideDef = {
     context.fillStyle = palette.colors[4];
     context.font = '550 31px "JetBrains Mono Variable"';
     context.fillStyle = palette.colors[4];
-    context.fillText('npx @kearakha/agents-wrapped', left, 1534, width - 70);
+    context.fillText('npx @prunelabsco/agents-wrapped', left, 1534, width - 70);
   },
 };

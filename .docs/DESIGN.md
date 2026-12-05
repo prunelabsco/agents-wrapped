@@ -127,4 +127,4 @@ Semua animasi ditulis sebagai **fungsi waktu** di kanvas (bukan CSS keyframe), s
 
 - Render ke canvas 1080x1920.
 - Layout ringkas: angka utama, top 3, persona, Dev Age, status line terminal sebagai header.
-- Watermark kecil `npx @kearakha/agents-wrapped` di bawah.
+- Watermark kecil `npx @prunelabsco/agents-wrapped` di bawah.

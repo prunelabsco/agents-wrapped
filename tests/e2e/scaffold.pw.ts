@@ -1637,7 +1637,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
         heading,
         'BDOQ',
         'Test Model 3',
-        'npx @kearakha/agents-wrapped',
+        'npx @prunelabsco/agents-wrapped',
       ]),
     );
     expect(exported).not.toContain('Test Model 4');

@@ -5,7 +5,7 @@
 Agents Wrapped itu "rekap tahunan" ala Spotify Wrapped, tapi untuk aktivitas ngoding bareng AI coding agent (Claude Code, Codex CLI, Gemini CLI). User cukup jalankan satu perintah:
 
 ```bash
-npx @kearakha/agents-wrapped
+npx @prunelabsco/agents-wrapped
 ```
 
 Lalu terbuka halaman web lokal berisi story bergerak (slide 9:16, tap kiri/kanan seperti Instagram Story) yang menceritakan setahun kerjamu bareng agent: kapan paling sering ngoding, tool apa yang paling dipakai, model favorit, project tersibuk, sampai "umur developer" versi lucu-lucuan.

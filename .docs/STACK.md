@@ -71,7 +71,7 @@ agents-wrapped/
 ├─ fixtures/        # contoh data palsu per agent untuk test
 ├─ tests/
 ├─ .docs/
-└─ package.json     # "name": "@kearakha/agents-wrapped", "bin": { "agents-wrapped": "dist/cli.js" }
+└─ package.json     # "name": "@prunelabsco/agents-wrapped", "bin": { "agents-wrapped": "dist/cli.js" }
 ```
 
 Hasil build:
