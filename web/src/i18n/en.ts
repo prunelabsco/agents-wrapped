@@ -157,7 +157,6 @@ export const en = {
   agentFilter: 'Agent filter',
   agentWrapped: 'Wrapped per agent',
   allAgents: 'All agents',
-  partialCoverage: 'Partial year',
   summaryStatus: 'Summary',
   summaryPresentedBy: 'Presented by @prunelabsco',
   summarySessions: 'Sessions',

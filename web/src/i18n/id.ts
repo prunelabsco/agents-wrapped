@@ -160,7 +160,6 @@ export const id = {
   agentFilter: 'Filter agent',
   agentWrapped: 'Wrapped per agent',
   allAgents: 'Semua agent',
-  partialCoverage: 'Riwayat tidak lengkap',
   summaryStatus: 'Rekap',
   summaryPresentedBy: 'Presented by @prunelabsco',
   summarySessions: 'Sesi',
