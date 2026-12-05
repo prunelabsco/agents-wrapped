@@ -13,26 +13,44 @@ export async function renderSoundtrack(request: ExportRequest, limit?: number) {
     audioSampleRate,
   );
   const speed = request.data.speed;
-  for (const [index, { slide, start }] of scenes.entries()) {
-    if (start >= length) break;
-    const end = Math.min(length, scenes[index + 1]?.start ?? duration);
-    const bus = context.createGain();
-    bus.connect(context.destination);
-    bus.gain.setValueAtTime(0.42, start / 1000);
-    bus.gain.setValueAtTime(0.42, Math.max(start, end - 25) / 1000);
-    bus.gain.linearRampToValueAtTime(0, end / 1000);
-    const seed = musicSeed(request.data.recap?.year ?? 0, slide.id);
-    scheduleCue(bus, slide.cue, start / 1000, speed);
-    for (let beat = 0; start + (beat * beatMs) / speed < end; beat++) {
-      scheduleBeat(
-        bus,
-        slide,
-        seed,
-        beat,
-        (start + (beat * beatMs) / speed) / 1000,
-        speed,
-      );
+  const beatLength = beatMs / speed;
+  const seed = musicSeed(request.data.recap?.year ?? 0, 'story');
+  const music = context.createGain();
+  const cues = context.createGain();
+  music.connect(context.destination);
+  cues.connect(context.destination);
+  music.gain.value = 0.42;
+  cues.gain.value = 0.24;
+  const fade = Math.min(0.06, length / 1000);
+  music.gain.setValueAtTime(0.42, length / 1000 - fade);
+  music.gain.linearRampToValueAtTime(0, length / 1000);
+
+  let sceneIndex = 0;
+  let energy = scenes[0]?.slide.energy ?? 0;
+  for (let beat = 0; beat * beatLength < length; beat++) {
+    const elapsed = beat * beatLength;
+    let next = scenes[sceneIndex + 1];
+    while (next && elapsed >= next.start) {
+      sceneIndex++;
+      next = scenes[sceneIndex + 1];
     }
+    const scene = scenes[sceneIndex];
+    if (!scene) break;
+    energy += (scene.slide.energy - energy) * 0.65;
+    if (energy < 0.04) energy = 0;
+    scheduleBeat(
+      music,
+      { ...scene.slide, energy },
+      seed,
+      beat,
+      elapsed / 1000,
+      speed,
+    );
+  }
+
+  for (const { slide, start } of scenes) {
+    if (start >= length) break;
+    scheduleCue(cues, slide.cue, start / 1000, speed);
   }
   return context.startRendering();
 }
