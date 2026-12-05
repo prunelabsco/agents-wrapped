@@ -18,6 +18,21 @@ import { getPalette } from '../theme/palettes';
 
 export type Preset = 'story' | 'slide' | 'gif' | 'card';
 
+const storyHighlights = new Set([
+  'cover',
+  'first-prompt',
+  'days',
+  'quiz',
+  'hours',
+  'model',
+  'projects',
+  'persona',
+  'lineup',
+  'summary',
+]);
+// Allow for the final video frame and AAC padding within the 60-second limit.
+const storyDurationLimit = 59_950;
+
 export interface ExportRequest {
   preset: Preset;
   data: ViewData;
@@ -77,11 +92,22 @@ export function makeTimeline(request: ExportRequest) {
     request.preset === 'card'
       ? [card]
       : request.preset === 'story'
-        ? eligible
+        ? eligible.filter(
+            ({ id }) =>
+              storyHighlights.has(id) &&
+              (id !== 'first-prompt' || !request.data.hideProjects),
+          )
         : active
           ? [active]
           : [];
-  const speed = request.data.speed;
+  const totalSlideTime = selected.reduce(
+    (sum, slide) => sum + slide.duration,
+    0,
+  );
+  const speed =
+    request.preset === 'story'
+      ? Math.max(request.data.speed, totalSlideTime / storyDurationLimit)
+      : request.data.speed;
   let duration = 0;
   const scenes = selected.map((slide, index) => {
     const start = duration;
@@ -91,7 +117,7 @@ export function makeTimeline(request: ExportRequest) {
         : slide.duration / speed;
     return { slide, start, index };
   });
-  return { scenes, duration };
+  return { scenes, duration, speed };
 }
 
 export type ExportCanvas = HTMLCanvasElement | OffscreenCanvas;
@@ -100,7 +126,7 @@ export function createExportFrames(
   canvas: ExportCanvas,
   request: ExportRequest,
 ) {
-  const { scenes, duration } = makeTimeline(request);
+  const { scenes, duration, speed } = makeTimeline(request);
   const renderer = createRenderer(canvas);
   if (!renderer || !scenes.length) throw new Error('Export has no frames');
   renderer.resize(request.preset === 'gif' ? 540 : stageWidth);
@@ -115,7 +141,7 @@ export function createExportFrames(
     const scene = scenes.findLast(({ start }) => elapsed >= start) ?? scenes[0];
     if (!scene) return;
     const { slide, index, start } = scene;
-    const time = (elapsed - start) * data.speed;
+    const time = (elapsed - start) * speed;
     const selection = slide.id === activeSlide ? selectedChoice : undefined;
     const slideProps = {
       ...props,
@@ -156,7 +182,7 @@ export function createExportFrames(
       {
         mode: slide.shaderMode,
         fromMode: scenes[index - 1]?.slide.shaderMode,
-        time: elapsed * data.speed,
+        time: elapsed * speed,
         reducedMotion,
         ...timedReaction(slide, time, reducedMotion, audioEnergy),
         palette,

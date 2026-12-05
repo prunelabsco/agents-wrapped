@@ -38,7 +38,7 @@ For your own recap, omit `--demo`. The CLI checks for known agent commands and h
 
 Tap either side or use the arrow keys to move. Hold a navigation area or press Space to pause. Use **Auto-play** to play through the story, and **Sound** to turn on the generative soundtrack. If more than one agent contributed, the filter and the final slide let you open each agent’s recap.
 
-Use **Export** to preview a portrait Story MP4, a single-slide MP4, a short GIF, or a PNG card. Supported browsers produce H.264 video with optional AAC sound. Other browsers can record in real time in a compatible format. Trading Cards can also be downloaded individually from their slide. Use the project alias option before sharing. Private exports also redact the first-prompt excerpt.
+Use **Export** to preview a portrait Story MP4, a single-slide MP4, a short GIF, or a PNG card. Story includes selected highlights and runs for up to 60 seconds. Supported browsers produce H.264 video with optional AAC sound. Other browsers can record in real time in a compatible format. Trading Cards can also be downloaded individually from their slide. The project alias option skips the first prompt in Story and hides its text in single-slide exports.
 
 | Trading Card                                              | Time Machine                                                                     |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |

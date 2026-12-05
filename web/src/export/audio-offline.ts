@@ -11,14 +11,13 @@ export const audioSampleRate = 48000;
 const schedulingWindowMs = 4000;
 
 export async function renderSoundtrack(request: ExportRequest, limit?: number) {
-  const { scenes, duration } = makeTimeline(request);
+  const { scenes, duration, speed } = makeTimeline(request);
   const length = Math.min(duration, limit ?? Infinity);
   const context = new OfflineAudioContext(
     1,
     Math.max(1, Math.ceil((length / 1000) * audioSampleRate)),
     audioSampleRate,
   );
-  const speed = request.data.speed;
   const beatLength = beatMs / speed;
   const seed = songSeed(request.data.recap?.year ?? 0);
   const bus = context.createGain();

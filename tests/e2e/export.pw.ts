@@ -278,6 +278,62 @@ test('animates the exported Story quiz at the peak-hour result', async ({
   expect(result.reducedOpacity).toBe(1);
 });
 
+test('keeps only Story highlights and skips a private first prompt', async ({
+  page,
+}) => {
+  await page.goto('/?demo=multi&lang=en');
+  const result = await page.evaluate(async (source) => {
+    const { exportData, makeTimeline } = await import(source);
+    const recap = await fetch('/api/demo?agents=all').then((response) =>
+      response.json(),
+    );
+    const data = {
+      recap,
+      stats: recap.combined,
+      hideProjects: false,
+      speed: 0.75,
+    };
+    const timelines = [false, true].map((hideProjects) => {
+      const request = {
+        preset: 'story',
+        data: exportData(data, hideProjects, 'en'),
+        locale: 'en',
+        activeSlide: 'first-prompt',
+        sound: true,
+        reducedMotion: false,
+      };
+      const { scenes, duration } = makeTimeline(request);
+      return {
+        slides: scenes.map(({ slide }: { slide: { id: string } }) => slide.id),
+        duration,
+        singleSlide: makeTimeline({ ...request, preset: 'slide' }).scenes[0]
+          ?.slide.id,
+      };
+    });
+    return timelines;
+  }, '/src/export/frames.ts');
+  const highlights = [
+    'cover',
+    'first-prompt',
+    'days',
+    'quiz',
+    'hours',
+    'model',
+    'projects',
+    'persona',
+    'lineup',
+    'summary',
+  ];
+  expect(result[0]?.slides).toEqual(highlights);
+  expect(result[1]?.slides).toEqual(
+    highlights.filter((slide) => slide !== 'first-prompt'),
+  );
+  for (const timeline of result) {
+    expect(timeline.duration).toBeLessThanOrEqual(60_000);
+    expect(timeline.singleSlide).toBe('first-prompt');
+  }
+});
+
 test('uses the localized ExportSheet, cancels a job, and downloads a private card', async ({
   page,
 }) => {
@@ -329,7 +385,7 @@ test('exports and plays a 60-second Story MP4 under 20 MB', async ({
   page,
 }, testInfo) => {
   test.setTimeout(180_000);
-  await page.goto('/?demo&lang=en');
+  await page.goto('/?demo=multi&lang=en');
   const supported = await page.evaluate(async (url) => {
     const { supportsMp4 } = await import(url);
     return supportsMp4(true);
@@ -341,12 +397,12 @@ test('exports and plays a 60-second Story MP4 under 20 MB', async ({
     async ({ renderUrl, framesUrl }) => {
       const { renderExport } = await import(renderUrl);
       const { exportData } = await import(framesUrl);
-      const recap = await fetch('/api/demo').then((response) =>
+      const recap = await fetch('/api/demo?agents=all').then((response) =>
         response.json(),
       );
       const data = exportData(
         { recap, stats: recap.combined, hideProjects: false, speed: 1 },
-        true,
+        false,
         'en',
       );
       const started = performance.now();
@@ -362,7 +418,6 @@ test('exports and plays a 60-second Story MP4 under 20 MB', async ({
         {
           signal: new AbortController().signal,
           progress: () => {},
-          limit: 60_000,
         },
       );
       const elapsed = performance.now() - started;
@@ -411,7 +466,8 @@ test('exports and plays a 60-second Story MP4 under 20 MB', async ({
   );
   expect(result.type).toBe('video/mp4');
   expect(result.size).toBeLessThan(20_000_000);
-  expect(result.duration).toBeCloseTo(60, 1);
+  expect(result.duration).toBeGreaterThan(59.5);
+  expect(result.duration).toBeLessThanOrEqual(60);
   expect(result.width).toBe(1080);
   expect(result.height).toBe(1920);
   expect(result.currentTime).toBeGreaterThan(0);

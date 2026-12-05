@@ -38,7 +38,7 @@ Untuk membuat rekap sendiri, jalankan perintah tanpa `--demo`. CLI mengecek comm
 
 Ketuk sisi kiri atau kanan, atau pakai tombol panah untuk pindah slide. Tahan area navigasi atau tekan Spasi untuk menjeda. Pilih **Putar otomatis** agar story berjalan sampai akhir dan **Suara** untuk menyalakan musik generatif. Kalau ada beberapa agent, kamu bisa membuka rekap masing-masing lewat filter atau menu di slide terakhir.
 
-Pilih **Ekspor** untuk melihat pratinjau Story MP4, MP4 satu slide, klip GIF, atau kartu PNG. Browser yang mendukungnya menghasilkan video H.264 dengan audio AAC opsional. Browser lain bisa merekam selama durasi story dalam format yang didukung. Kartu koleksi juga bisa diunduh satu per satu dari slidenya. Aktifkan alias project sebelum membagikan hasil. Ekspor privat juga menyamarkan cuplikan prompt pertama.
+Pilih **Ekspor** untuk melihat pratinjau Story MP4, MP4 satu slide, klip GIF, atau kartu PNG. Story berisi highlight pilihan dengan durasi maksimal 60 detik. Browser yang mendukungnya menghasilkan video H.264 dengan audio AAC opsional. Browser lain bisa merekam dalam format yang didukung. Kartu koleksi juga bisa diunduh satu per satu dari slidenya. Opsi alias project melewati prompt awal di Story dan menyembunyikan teksnya di ekspor satu slide.
 
 | Kartu koleksi                                          | Mesin waktu                                                                   |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
