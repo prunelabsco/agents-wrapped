@@ -1521,8 +1521,8 @@ test('reveals the persona and downloads a localized Summary card', async ({
     activeDays: 32,
     hourHistogram: Array<number>(24).fill(0),
     sessions: 1234,
-    hours: 2.5,
-    promptsSent: 5432,
+    hours: 438.5,
+    promptsSent: 15321,
     promptWords: 0,
     models: [10, 8, 6, 4].map((count, index) => ({
       key: `model-${index}`,
@@ -1557,14 +1557,17 @@ test('reveals the persona and downloads a localized Summary card', async ({
   const calls = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
     const liveText = new Set<string>();
     const exportedText: string[] = [];
+    const exportedPositions = new Map<string, { x: number; y: number }>();
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y, width) {
       if (this.canvas === element) liveText.add(text);
-      if (!this.canvas.isConnected && this.canvas.width === 1080)
+      if (!this.canvas.isConnected && this.canvas.width === 1080) {
         exportedText.push(text);
+        exportedPositions.set(text, { x, y });
+      }
       fillText.call(this, text, x, y, width);
     };
-    return { liveText, exportedText };
+    return { liveText, exportedText, exportedPositions };
   });
 
   for (let index = 0; index < 8; index++) await stage.press('ArrowRight');
@@ -1632,8 +1635,9 @@ test('reveals the persona and downloads a localized Summary card', async ({
       page.getByRole('button', { name: messages.nextSlide }),
     ).toBeDisabled();
 
-    await calls.evaluate(({ exportedText }) => {
+    await calls.evaluate(({ exportedText, exportedPositions }) => {
       exportedText.length = 0;
+      exportedPositions.clear();
     });
     await page
       .getByRole('button', { name: messages.exportTitle, exact: true })
@@ -1661,7 +1665,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
         'BDOQ',
         'Test Model 3',
         'review-3',
-        messages === en ? '5,432' : '5.432',
+        messages === en ? '15,321' : '15.321',
         messages.summaryModels,
         messages.summarySkills,
         'npx @prunelabsco/agents-wrapped',
@@ -1671,6 +1675,24 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(exported).not.toContain('Test Model 4');
     expect(exported).not.toContain('Synthetic private project');
     expect(exported).not.toContain(messages.devAgeDisclaimer);
+    const [time, sessionsCell, prompts, days, rankings] = await calls.evaluate(
+      ({ exportedPositions }, labels) =>
+        labels.map((label) => exportedPositions.get(label)),
+      [
+        messages === en ? '438.5 hr' : '438,5 j',
+        messages === en ? '1,234' : '1.234',
+        messages === en ? '15,321' : '15.321',
+        '32',
+        messages.summaryModels,
+      ],
+    );
+    expect(time!.x).toBeLessThan(sessionsCell!.x);
+    expect(time!.y).toBe(sessionsCell!.y);
+    expect(prompts!.x).toBe(time!.x);
+    expect(days!.x).toBe(sessionsCell!.x);
+    expect(prompts!.y).toBe(days!.y);
+    expect(prompts!.y).toBeGreaterThan(time!.y);
+    expect(rankings!.y).toBeGreaterThan(prompts!.y);
     await dialog.getByRole('button', { name: messages.exportClose }).click();
     if (messages === en)
       await page.getByRole('button', { name: en.switchLanguage }).tap();

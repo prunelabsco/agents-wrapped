@@ -12,16 +12,6 @@ function summaryData(props: SlideProps) {
   const agent = recap?.agents.length === 1 ? recap.agents[0]?.agent : undefined;
   const format = new Intl.NumberFormat(locale);
   const metrics: StatRow[] = [];
-  if (stats?.activeDays)
-    metrics.push({
-      label: t('daysStatus'),
-      value: format.format(stats.activeDays),
-    });
-  if (stats?.sessions)
-    metrics.push({
-      label: t('summarySessions'),
-      value: format.format(stats.sessions),
-    });
   if (stats?.hours) {
     const unit = stats.hours < 1 ? 'minute' : 'hour';
     const amount = unit === 'minute' ? stats.hours * 60 : stats.hours;
@@ -39,10 +29,20 @@ function summaryData(props: SlideProps) {
         amount < 0.1 ? `< ${duration.format(0.1)}` : duration.format(amount),
     });
   }
+  if (stats?.sessions)
+    metrics.push({
+      label: t('summarySessions'),
+      value: format.format(stats.sessions),
+    });
   if (stats?.promptsSent !== undefined)
     metrics.push({
       label: t('summaryPrompts'),
       value: format.format(stats.promptsSent),
+    });
+  if (stats?.activeDays)
+    metrics.push({
+      label: t('daysStatus'),
+      value: format.format(stats.activeDays),
     });
   const topRows = (items: NonNullable<typeof stats>['models']) =>
     items
@@ -142,24 +142,33 @@ export const summarySlide: SlideDef = {
       width - 70,
     );
 
-    const columnWidth = (width - 70) / Math.max(1, metrics.length);
-    let metricLabelLines = 0;
-    metrics.forEach(({ value, label }, index) => {
-      const column = left + columnWidth * index;
-      context.font = '850 78px "Archivo Variable"';
-      context.fillStyle = palette.text;
-      context.fillText(value, column, 650, columnWidth - 16);
-      context.font = '650 30px "Archivo Variable"';
-      context.fillStyle = palette.colors[4];
-      const lines = wrapText(context, label, columnWidth - 16);
-      metricLabelLines = Math.max(metricLabelLines, lines.length);
-      lines.forEach((line, lineIndex) => {
-        context.fillText(line, column, 711 + lineIndex * 39, columnWidth - 16);
-      });
-    });
-
-    let y = metrics.length ? 802 + (metricLabelLines - 1) * 39 : 625;
     const gutter = 36;
+    const metricWidth = (right - left - gutter) / 2;
+    let metricY = 640;
+    for (let index = 0; index < metrics.length; index += 2) {
+      let labelLines = 1;
+      metrics.slice(index, index + 2).forEach(({ value, label }, column) => {
+        const metricX = left + column * (metricWidth + gutter);
+        context.font = '850 78px "Archivo Variable"';
+        context.fillStyle = palette.text;
+        context.fillText(value, metricX, metricY, metricWidth);
+        context.font = '650 34px "Archivo Variable"';
+        context.fillStyle = palette.colors[4];
+        const lines = wrapText(context, label, metricWidth);
+        labelLines = Math.max(labelLines, lines.length);
+        lines.forEach((line, lineIndex) => {
+          context.fillText(
+            line,
+            metricX,
+            metricY + 58 + lineIndex * 39,
+            metricWidth,
+          );
+        });
+      });
+      metricY += 122 + (labelLines - 1) * 39;
+    }
+
+    let y = metrics.length ? metricY + 12 : 625;
     const rankingWidth =
       (right - left - gutter * (rankings.length - 1)) /
       Math.max(1, rankings.length);
