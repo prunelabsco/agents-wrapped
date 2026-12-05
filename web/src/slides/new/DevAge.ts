@@ -50,7 +50,7 @@ export const devAgeSlide: SlideDef = {
       details.format.format(Math.round(shown)),
       props.t('devAgeTitle'),
       details.reason,
-      790,
+      { y: 790 },
     );
 
     const { context, palette } = scene;

@@ -46,7 +46,7 @@ export const daysSlide: SlideDef = {
       new Intl.NumberFormat(locale).format(Math.round(shown)),
       t('daysStatus'),
       '',
-      590,
+      { y: 590 },
     );
 
     context.globalAlpha = 0.9;

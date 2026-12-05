@@ -51,6 +51,7 @@ export const personaSlide: SlideDef = {
       decode(code, time, { reducedMotion: scene.reducedMotion }),
       nameKey ? t(nameKey) : t('personaTitle'),
       describePersona(code, props),
+      { panel: true },
     );
   },
 };
