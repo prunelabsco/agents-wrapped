@@ -7,7 +7,7 @@ import type { AdapterEnv, Diagnostic, YearRange } from '../../shared/schema.ts';
 
 export const dateTimeSchema = z.iso.datetime({ offset: true });
 
-export function configRoot(env: AdapterEnv): string {
+export function configRoot(env: Pick<AdapterEnv, 'home' | 'envVars'>): string {
   return resolve(env.envVars.CLAUDE_CONFIG_DIR || resolve(env.home, '.claude'));
 }
 

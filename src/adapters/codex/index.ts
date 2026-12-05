@@ -22,7 +22,7 @@ import {
 const agent = 'codex';
 const displayName = 'Codex';
 
-function rootOf(env: AdapterEnv) {
+export function codexRoot(env: Pick<AdapterEnv, 'home' | 'envVars'>) {
   return resolve(env.envVars.CODEX_HOME || resolve(env.home, '.codex'));
 }
 
@@ -224,7 +224,7 @@ export const codexAdapter = {
   id: agent,
   displayName,
   async detect(env, range) {
-    const root = rootOf(env);
+    const root = codexRoot(env);
     if (!(await stat(root).catch(() => undefined))?.isDirectory()) return null;
     const files = await filesFrom(root, env);
     return describeSource(
@@ -237,7 +237,7 @@ export const codexAdapter = {
     );
   },
   async *read(env, range) {
-    const root = rootOf(env);
+    const root = codexRoot(env);
     yield* eventsInYear(
       readFiles(root, await filesFrom(root, env), env),
       range,

@@ -21,7 +21,7 @@ pnpm build
 node dist/cli.js --demo --port 7072
 ```
 
-Untuk membuat rekap sendiri, jalankan perintah tanpa `--demo`. CLI membaca riwayat agent yang terpasang lalu membuka viewer bertoken di `127.0.0.1`. Tahun awal mengikuti kalender lokal.
+Untuk membuat rekap sendiri, jalankan perintah tanpa `--demo`. CLI mengecek command dan folder riwayat agent yang dikenal, lalu meminta kamu memilih riwayat yang boleh dibaca sebelum membuka viewer bertoken di `127.0.0.1`. Pakai `--agent` untuk memilih dari awal, termasuk di script. OpenCode bisa terdeteksi di PATH dan belum punya adapter untuk membuat rekap. Tahun awal mengikuti kalender lokal.
 
 | Opsi                                 | Kegunaan                                                               |
 | ------------------------------------ | ---------------------------------------------------------------------- |

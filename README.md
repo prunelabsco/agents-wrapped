@@ -21,7 +21,7 @@ pnpm build
 node dist/cli.js --demo --port 7072
 ```
 
-For your own recap, omit `--demo`. The CLI reads history from the installed agents and opens a token-protected viewer on `127.0.0.1`. The default year is the current local year.
+For your own recap, omit `--demo`. The CLI checks for known agent commands and history folders, then asks which histories to read before opening the token-protected viewer on `127.0.0.1`. Use `--agent` to choose ahead of time, including in scripts. OpenCode can be detected in your PATH and currently has no recap adapter. The default year is the current local year.
 
 | Option                               | What it does                                                        |
 | ------------------------------------ | ------------------------------------------------------------------- |

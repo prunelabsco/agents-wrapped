@@ -1,6 +1,10 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { codexAdapter } from '../../src/adapters/codex/index.ts';
+import { discoverAgents } from '../../src/cli/scan.ts';
 import { aggregateYear } from '../../src/core/aggregate.ts';
 import type { Diagnostic, NormalizedEvent } from '../../src/shared/schema.ts';
 
@@ -44,4 +48,34 @@ it('normalizes Codex history, deduplicates forks and counts cumulative usage onc
     'terminal',
   ]);
   expect(report.map(({ code }) => code)).toEqual(['skipped_line']);
+});
+
+it('discovers folders separately from commands and reports OpenCode without an adapter', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'agents-wrapped-discovery-'));
+  try {
+    const commands = join(home, 'bin');
+    const codexHistory = join(home, 'codex-history');
+    await mkdir(commands);
+    await mkdir(codexHistory);
+    const executable =
+      process.platform === 'win32' ? 'opencode.EXE' : 'opencode';
+    await writeFile(join(commands, executable), '', { mode: 0o700 });
+    const agents = await discoverAgents({
+      home,
+      envVars: { PATH: commands, CODEX_HOME: codexHistory },
+    });
+    expect(agents.find(({ id }) => id === 'codex')).toMatchObject({
+      command: false,
+      historyDirectory: true,
+    });
+    expect(
+      agents.find(({ displayName }) => displayName === 'OpenCode'),
+    ).toMatchObject({
+      id: null,
+      command: true,
+      historyDirectory: false,
+    });
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
 });

@@ -1,3 +1,9 @@
+import { constants } from 'node:fs';
+import { access, stat } from 'node:fs/promises';
+import { delimiter, isAbsolute, join } from 'node:path';
+import { configRoot } from '../adapters/claude/source.ts';
+import { codexRoot } from '../adapters/codex/index.ts';
+import { geminiRoot } from '../adapters/gemini/index.ts';
 import { readClaudeExport } from '../adapters/claude/chat-export.ts';
 import { adapters } from '../adapters/registry.ts';
 import { aggregateYear } from '../core/aggregate.ts';
@@ -165,6 +171,56 @@ function multiDemoEvents(
       ];
     }),
   );
+}
+
+type DiscoveryEnv = Pick<AdapterEnv, 'home' | 'envVars'>;
+
+async function commandAvailable(name: string, env: DiscoveryEnv) {
+  const path = env.envVars.PATH ?? env.envVars.Path ?? '';
+  const extensions =
+    process.platform === 'win32'
+      ? (env.envVars.PATHEXT ?? '.COM;.EXE;.BAT;.CMD')
+          .split(';')
+          .filter(Boolean)
+      : [''];
+  for (const directory of path.split(delimiter)) {
+    if (!isAbsolute(directory)) continue;
+    for (const extension of extensions) {
+      const file = join(directory, name + extension);
+      try {
+        if (!(await stat(file)).isFile()) continue;
+        await access(file, constants.X_OK);
+        return true;
+      } catch {
+        continue;
+      }
+    }
+  }
+  return false;
+}
+
+export async function discoverAgents(env: DiscoveryEnv) {
+  const locate = { claude: configRoot, codex: codexRoot, gemini: geminiRoot };
+  return Promise.all([
+    ...adapters.map(async ({ id, displayName }) => {
+      const [command, root] = await Promise.all([
+        commandAvailable(id, env),
+        stat(locate[id](env)).catch(() => undefined),
+      ]);
+      return {
+        id,
+        displayName,
+        command,
+        historyDirectory: root?.isDirectory() ?? false,
+      };
+    }),
+    commandAvailable('opencode', env).then((command) => ({
+      id: null,
+      displayName: 'OpenCode',
+      command,
+      historyDirectory: false,
+    })),
+  ]);
 }
 
 interface ScanOptions {

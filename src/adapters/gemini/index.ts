@@ -193,11 +193,15 @@ async function* readFiles(
   }
 }
 
+export function geminiRoot(env: Pick<AdapterEnv, 'home'>) {
+  return resolve(env.home, '.gemini');
+}
+
 export const geminiAdapter = {
   id: agent,
   displayName,
   async detect(env, range) {
-    const root = resolve(env.home, '.gemini');
+    const root = geminiRoot(env);
     if (!(await stat(root).catch(() => undefined))?.isDirectory()) return null;
     const files = await filesFrom(root, env);
     return describeSource(
@@ -210,7 +214,7 @@ export const geminiAdapter = {
     );
   },
   async *read(env, range) {
-    const root = resolve(env.home, '.gemini');
+    const root = geminiRoot(env);
     yield* eventsInYear(
       readFiles(root, await filesFrom(root, env), env),
       range,
