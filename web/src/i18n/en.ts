@@ -159,6 +159,7 @@ export const en = {
   allAgents: 'All agents',
   partialCoverage: 'Partial year',
   summaryStatus: 'Summary',
+  summaryPresentedBy: 'Presented by @prunelabsco',
   summarySessions: 'Sessions',
   summaryDownload: 'Download PNG',
   summaryDownloading: 'Preparing PNG…',

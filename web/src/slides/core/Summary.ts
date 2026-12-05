@@ -95,6 +95,7 @@ export const summarySlide: SlideDef = {
       models.length ? describeRows(props.t('modelTitle'), models) : '',
       ...profile.map(({ label, value }) => `${label}: ${value}`),
       personaDetails,
+      props.t('summaryPresentedBy'),
     ]
       .filter(Boolean)
       .join('. ');
@@ -181,7 +182,8 @@ export const summarySlide: SlideDef = {
     context.textAlign = 'left';
     context.fillStyle = palette.colors[4];
     context.font = '550 31px "JetBrains Mono Variable"';
-    context.fillStyle = palette.colors[4];
-    context.fillText('npx @prunelabsco/agents-wrapped', left, 1534, width - 70);
+    context.fillText('npx @prunelabsco/agents-wrapped', left, 1492, width - 70);
+    context.fillStyle = palette.text;
+    context.fillText(props.t('summaryPresentedBy'), left, 1546, width - 70);
   },
 };

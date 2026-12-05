@@ -1605,6 +1605,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(name).toContain(`${messages.devAgeTitle}: 95`);
     expect(name).not.toContain(messages.devAgeDisclaimer);
     expect(name).toContain(messages.personaDelegate);
+    expect(name).toContain(messages.summaryPresentedBy);
     await expect(
       page.getByRole('button', { name: messages.nextSlide }),
     ).toBeDisabled();
@@ -1638,6 +1639,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
         'BDOQ',
         'Test Model 3',
         'npx @prunelabsco/agents-wrapped',
+        messages.summaryPresentedBy,
       ]),
     );
     expect(exported).not.toContain('Test Model 4');

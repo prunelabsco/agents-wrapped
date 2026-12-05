@@ -162,6 +162,7 @@ export const id = {
   allAgents: 'Semua agent',
   partialCoverage: 'Riwayat tidak lengkap',
   summaryStatus: 'Rekap',
+  summaryPresentedBy: 'Presented by @prunelabsco',
   summarySessions: 'Sesi',
   summaryDownload: 'Unduh PNG',
   summaryDownloading: 'Menyiapkan PNG…',
