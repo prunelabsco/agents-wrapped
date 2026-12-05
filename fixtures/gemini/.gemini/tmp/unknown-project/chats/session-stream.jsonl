@@ -1,5 +1,5 @@
 {"type":"session_meta","sessionId":"streaming","client":"vscode"}
 {"id":"user-2","type":"user","timestamp":"2026-03-02T07:00:00Z","content":"Test the client."}
-{"id":"model-2","type":"gemini","timestamp":"2026-03-02T07:01:00Z","model":"gemini-3-flash-preview","tokens":{"input":60,"output":30,"cached":20,"thoughts":10,"total":90}}
-{"id":"model-2","type":"gemini","timestamp":"2026-03-02T07:01:00Z","model":"gemini-3-flash-preview","tokens":{"input":60,"output":30,"cached":20,"thoughts":10,"total":90}}
+{"id":"model-2","type":"gemini","timestamp":"2026-03-02T07:01:00Z","model":"gemini-3-flash-preview","tokens":{"input":60,"output":30,"cached":20,"thoughts":10,"total":90},"toolCalls":[{"id":"skill-1","name":"activate_skill","args":{"name":"review"}},{"id":"skill-2","name":"activate_skill","args":{}}]}
+{"id":"model-2","type":"gemini","timestamp":"2026-03-02T07:01:00Z","model":"gemini-3-flash-preview","tokens":{"input":60,"output":30,"cached":20,"thoughts":10,"total":90},"toolCalls":[{"id":"skill-1","name":"activate_skill","args":{"name":"review"}},{"id":"skill-2","name":"activate_skill","args":{}}]}
 malformed json

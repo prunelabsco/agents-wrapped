@@ -26,7 +26,7 @@ export const en = {
   chatConversations: 'Conversations',
   chatMessages: 'Messages',
   skillsStatus: 'Skills',
-  skillsTitle: 'Skills and commands',
+  skillsTitle: 'Most-used skills',
   toolsStatus: 'Tools',
   toolsTitle: 'Tool calls',
   useCasesStatus: 'Use cases',

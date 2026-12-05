@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { readClaudeExport } from '../../src/adapters/claude/chat-export.ts';
 import { claudeAdapter } from '../../src/adapters/claude/index.ts';
+import { aggregateYear } from '../../src/core/aggregate.ts';
 import type { AdapterEnv, Diagnostic } from '../../src/shared/schema.ts';
 
 const fixture = fileURLToPath(
@@ -191,6 +192,40 @@ it('records direct classic tool use without retaining shell commands', async () 
     ]);
     for (const [, command] of calls)
       expect(JSON.stringify(events)).not.toContain(command);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('counts named skill calls individually and ignores unnamed ones', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'agents-wrapped-skills-'));
+  try {
+    const project = join(root, 'projects', 'synthetic');
+    await mkdir(project, { recursive: true });
+    const row = JSON.stringify({
+      type: 'assistant',
+      sessionId: 'synthetic',
+      timestamp: '2026-01-04T12:00:00Z',
+      message: {
+        id: 'synthetic-message',
+        content: ['handoff', 'review', 'handoff', '', '/private/path'].map(
+          (skill, index) => ({
+            type: 'tool_use',
+            id: `tool-${index}`,
+            name: 'Skill',
+            input: { skill, args: 'synthetic-private-argument' },
+          }),
+        ),
+      },
+    });
+    await writeFile(join(project, 'skills.jsonl'), [row, row].join('\n'));
+    const events = await collect(claudeAdapter.read(adapterEnv(root), range));
+    expect(aggregateYear(events, range).combined.skills).toEqual([
+      { key: 'handoff', label: 'handoff', count: 2 },
+      { key: 'review', label: 'review', count: 1 },
+    ]);
+    expect(JSON.stringify(events)).not.toContain('synthetic-private-argument');
+    expect(JSON.stringify(events)).not.toContain('/private/path');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

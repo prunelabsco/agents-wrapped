@@ -28,7 +28,7 @@ export const id = {
   chatConversations: 'Percakapan',
   chatMessages: 'Pesan',
   skillsStatus: 'Skill',
-  skillsTitle: 'Skill dan perintah',
+  skillsTitle: 'Skill paling sering dipanggil',
   toolsStatus: 'Tool',
   toolsTitle: 'Pemanggilan tool',
   useCasesStatus: 'Kategori kerja',

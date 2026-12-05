@@ -119,9 +119,7 @@ it('filters by the local leap year, deduplicates events and splits gaps over 30 
   expect(combined.sessions).toBe(5);
   expect(combined.hours).toBeCloseTo(1 / 60);
   expect(combined.firstPrompt?.text).toBe('x'.repeat(279));
-  expect(combined.skills).toEqual([
-    { key: 'review', label: 'review', count: 1 },
-  ]);
+  expect(combined.skills).toEqual([]);
   expect(perAgent.claude?.sessions).toBe(3);
   expect(perAgent.codex?.calendar[59]).toBe(3);
   expect(perAgent.gemini).toBeUndefined();
@@ -411,6 +409,7 @@ it('derives combined and per-agent heuristics from deduplicated root prompts', (
   expect(perAgent.claude?.persona).toEqual({ code: 'EDOQ' });
   expect(combined.persona).toEqual({ code: 'EDOQ' });
   expect(perAgent.codex?.persona).toBeUndefined();
+  expect(combined.skills).toEqual([]);
 });
 
 it('clamps Dev Age and picks the strongest observed signal', () => {

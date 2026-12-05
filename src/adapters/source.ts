@@ -19,6 +19,11 @@ export function string(value: unknown) {
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
+export function recordedSkill(value: unknown, id: string) {
+  const name = string(value)?.trim();
+  if (name && /^[\w][\w:-]{0,127}$/u.test(name)) return { name, id };
+}
+
 export function count(value: unknown) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
     ? value

@@ -13,6 +13,7 @@ import {
   eventsInYear,
   jsonLines,
   record,
+  recordedSkill,
   string,
   timestamp,
 } from '../source.ts';
@@ -151,13 +152,20 @@ async function* readFiles(
         if (text.trim()) yield { ...base, kind: 'user_prompt', text };
       } else if (type === 'gemini') {
         yield { ...base, kind: 'assistant_message' };
-        for (const tool of toolCalls(message)) {
+        for (const [index, tool] of toolCalls(message).entries()) {
           const toolName = string(tool.name);
+          const skillCall =
+            toolName === 'activate_skill' &&
+            recordedSkill(
+              record(tool.args)?.name,
+              JSON.stringify([id, string(tool.id) ?? index]),
+            );
           if (toolName)
             yield {
               ...base,
               kind: 'tool_call',
               toolName,
+              ...(skillCall && { skillCall }),
               filePaths: fileArgs(tool),
             };
         }

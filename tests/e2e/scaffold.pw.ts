@@ -1239,7 +1239,7 @@ test('renders skills, tool calls, prompt categories, and language references in 
   const next = page.getByRole('button', { name: en.nextSlide });
   await next.tap();
   await next.tap();
-  await expect(canvas).toHaveAccessibleName('Skills and commands. review: 4');
+  await expect(canvas).toHaveAccessibleName('Most-used skills. review: 4');
   await drawn('review');
   await next.tap();
   await expect(canvas).toHaveAccessibleName(

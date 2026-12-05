@@ -60,6 +60,7 @@ function eventKey(event: NormalizedEvent, timestamp: number): string {
     event.entrypoint,
     event.model,
     event.toolName,
+    event.skillCall,
     event.usedClassicTool === true,
     event.text,
     event.filePaths,
@@ -142,14 +143,13 @@ function summarize(
         ts: new Date(timestamp).toISOString(),
       };
       stats.promptWords += words;
-      const skill = /^\/([\w:-]+)(?:\s|$)/u.exec(event.text.trimStart())?.[1];
-      if (skill) countRank(skills, skill);
     }
     if (event.kind === 'assistant_message' && event.model) {
       const { key, label } = normalizeModel(event.model);
       countRank(models, key, label);
     }
     if (event.kind === 'tool_call') {
+      if (event.skillCall) countRank(skills, event.skillCall.name);
       devAgeSignals.classicTools ||= event.usedClassicTool === true;
       if (event.toolName) {
         countRank(tools, event.toolName);
@@ -157,7 +157,6 @@ function summarize(
           event.toolName.trim(),
         );
         countRank(toolCategories, normalizeTool(event.toolName));
-        if (event.toolName === 'Skill') countRank(skills, event.toolName);
       }
       for (const path of new Set(event.filePaths)) {
         const language = normalizeLanguage(path);

@@ -42,6 +42,7 @@ interface NormalizedEvent {
   entrypoint?: string;         // nilai mentah, mis. "cli", "claude-vscode", "codex-tui"
   model?: string;              // nama model mentah
   toolName?: string;           // nama tool mentah
+  skillCall?: { name: string; id: string }; // panggilan skill bernama dari metadata tool
   usedClassicTool?: boolean;  // penanda panggilan vim/make, tanpa isi perintah
   text?: string;               // HANYA untuk user_prompt, dipakai lokal untuk statistik kata
   filePaths?: string[];        // file yang disentuh tool (untuk deteksi bahasa)
@@ -129,7 +130,7 @@ interface YearStats {
   models: Ranked[];             // { key, label, count }
   tools: Ranked[];
   toolCategories: Ranked[];
-  skills: Ranked[];             // slash command / skill
+  skills: Ranked[];             // nama skill dari metadata panggilan tool
   projects: Ranked[];           // label = nama asli, alias diterapkan di web
   languages: Ranked[];
   useCases: Ranked[];
@@ -171,7 +172,7 @@ interface YearStats {
 - `entrypoint` (mis. `cli`, `claude-desktop`, `claude-vscode`, `sdk-ts`) ke Coding Place.
 - Blok tool `Bash` dengan perintah langsung `vim` atau `make` menghasilkan penanda `usedClassicTool`. Argumen perintah tetap di adapter.
 - `isSidechain: true` ke `isSubagent`.
-- Skill: prompt yang diawali `/nama` atau tool `Skill`.
+- Skill: nama dari `tool_use` bernama `Skill`, di `input.skill`. ID panggilan dipakai untuk dedup. Teks prompt biasa tidak dihitung sebagai skill.
 - Usage: satu event `usage` per pesan assistant. Pesan assistant yang sama bisa tertulis beberapa kali (streaming), dedup pakai `message.id`.
 
 **Catatan data hilang**
@@ -216,6 +217,7 @@ interface YearStats {
 - `thoughts` ke `reasoning`. Tambahkan ke `output` jika output mentah hanya berisi token jawaban.
 - Nama project: folder hanya berupa hash path. Coba cocokkan dengan path yang muncul di args tool. Kalau tidak bisa, tampilkan `project #n`.
 - Coding Place: default `terminal`. Kalau ada penanda IDE companion di data, petakan ke `vscode`.
+- Skill: `toolCalls[].args.name` pada panggilan `activate_skill`.
 
 **Catatan**
 - Gemini CLI punya retensi sesi (setting `sessionRetention.maxAge`, bisa 30 hari). Tandai `partial` seperti Claude.

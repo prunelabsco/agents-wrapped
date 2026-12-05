@@ -37,5 +37,8 @@ it('normalizes legacy documents and JSONL, with retention, IDE and token account
   });
   expect(combined.sessions).toBe(2);
   expect(combined.languages).toMatchObject([{ key: 'typescript', count: 1 }]);
+  expect(combined.skills).toEqual([
+    { key: 'review', label: 'review', count: 1 },
+  ]);
   expect(report.map(({ code }) => code)).toEqual(['skipped_line']);
 });

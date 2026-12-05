@@ -7,6 +7,7 @@ import type {
   TokenUsage,
   YearRange,
 } from '../../shared/schema.ts';
+import { recordedSkill } from '../source.ts';
 import {
   configRoot,
   dateInYear,
@@ -48,6 +49,7 @@ const toolSchema = z.object({
       file_path: z.unknown().optional(),
       path: z.unknown().optional(),
       command: z.unknown().optional(),
+      skill: z.unknown().optional(),
     })
     .optional()
     .catch(undefined),
@@ -178,6 +180,8 @@ export async function* readTranscript(
       tools.add(toolKey);
       const filePath = rawString(input?.file_path) ?? rawString(input?.path);
       const command = name === 'Bash' ? rawString(input?.command) : undefined;
+      const skillCall =
+        name === 'Skill' && recordedSkill(input?.skill, toolKey);
       const usedClassicTool =
         /^\s*(?:[\w./-]*\/)?(?:vim|make)(?=[\s;&|]|$)/u.test(command ?? '');
       yield {
@@ -185,6 +189,7 @@ export async function* readTranscript(
         kind: 'tool_call',
         model,
         toolName: name,
+        ...(skillCall && { skillCall }),
         ...(usedClassicTool ? { usedClassicTool } : {}),
         filePaths: filePath ? [filePath] : undefined,
       };

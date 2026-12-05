@@ -26,6 +26,7 @@ export interface NormalizedEvent {
   entrypoint?: string;
   model?: string;
   toolName?: string;
+  skillCall?: { name: string; id: string };
   usedClassicTool?: boolean;
   text?: string;
   filePaths?: string[];

@@ -146,8 +146,21 @@ function multiDemoEvents(
         model: models[agent],
         entrypoint: places[agent],
       };
+      const skillCalls: NormalizedEvent[] =
+        agent === 'claude' && index === 0
+          ? [
+              {
+                ...base,
+                ts: ts(1),
+                kind: 'tool_call',
+                toolName: 'Skill',
+                skillCall: { name: 'review', id: 'demo-review' },
+              },
+            ]
+          : [];
       return [
         { ...base, ts: ts(0), kind: 'user_prompt', text: prompt },
+        ...skillCalls,
         {
           ...base,
           ts: ts(2),
