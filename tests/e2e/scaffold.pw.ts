@@ -1555,12 +1555,12 @@ test('reveals the persona and downloads a localized Summary card', async ({
   const stage = page.getByRole('group', { name: en.title });
   const canvas = page.getByRole('img');
   const calls = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
-    const liveText = new Set<string>();
+    const liveText = new Map<string, { x: number; y: number }>();
     const exportedText: string[] = [];
     const exportedPositions = new Map<string, { x: number; y: number }>();
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y, width) {
-      if (this.canvas === element) liveText.add(text);
+      if (this.canvas === element) liveText.set(text, { x, y });
       if (!this.canvas.isConnected && this.canvas.width === 1080) {
         exportedText.push(text);
         exportedPositions.set(text, { x, y });
@@ -1587,6 +1587,18 @@ test('reveals the persona and downloads a localized Summary card', async ({
   await expect
     .poll(() => calls.evaluate(({ liveText }) => liveText.has('EDLQ')))
     .toBe(true);
+  const [explorer, delegator, lark, quick] = await calls.evaluate(
+    ({ liveText }) =>
+      ['Explorer', 'Delegator', 'Lark', 'Quick'].map((name) =>
+        liveText.get(name),
+      ),
+  );
+  expect(explorer!.x).toBeLessThan(delegator!.x);
+  expect(explorer!.y).toBe(delegator!.y);
+  expect(lark!.x).toBe(explorer!.x);
+  expect(quick!.x).toBe(delegator!.x);
+  expect(lark!.y).toBe(quick!.y);
+  expect(lark!.y).toBeGreaterThan(explorer!.y);
   await stage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(
     `Dev age: 95. ${en.devAgeClassicTools} ${en.devAgeDisclaimer}`,
