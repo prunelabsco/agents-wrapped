@@ -41,6 +41,63 @@
   cursor: default;
 }
 
+.startPrompt {
+  position: absolute;
+  inset-inline: 12%;
+  inset-block-start: 76%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-block-size: 56px;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  font:
+    650 clamp(0.85rem, 3.4vw, 1.1rem) 'JetBrains Mono Variable',
+    ui-monospace,
+    monospace;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: start-glow 1.8s ease-in-out infinite;
+}
+
+.startPrompt:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.startPrompt::after {
+  content: '';
+  flex: none;
+  inline-size: 0.6em;
+  block-size: 1.1em;
+  background: currentColor;
+  animation: start-blink 1s steps(1) infinite;
+}
+
+@keyframes start-glow {
+  50% {
+    box-shadow: 0 0 24px
+      color-mix(in srgb, var(--palette-glow) 55%, transparent);
+  }
+}
+
+@keyframes start-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startPrompt,
+  .startPrompt::after {
+    animation: none;
+  }
+}
+
 .playerShell {
   position: relative;
   width: min(100vw, calc((100dvh - 92px) * 0.5625));

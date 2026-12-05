@@ -104,30 +104,106 @@ export function Stage({
   const [exportOpen, setExportOpen] = useState(false);
   const [sound, setSound] = useState(false);
   const [soundError, setSoundError] = useState(false);
+  const [started, setStarted] = useState(false);
+  const muted = useRef(new URLSearchParams(location.search).has('mute'));
+  const restart = useRef(false);
   useEffect(() => () => music.current?.stop(), []);
 
-  async function toggleSound() {
-    if (sound) {
-      music.current?.stop();
-      music.current = null;
-      energy.current = null;
-      setSound(false);
-      return;
-    }
+  function stopSound() {
+    music.current?.stop();
+    music.current = null;
+    energy.current = null;
+    setSound(false);
+  }
+
+  async function startSound() {
+    if (music.current) return;
     setSoundError(false);
+    let playback: ReturnType<typeof createLiveMusic> | null = null;
     try {
-      const playback = createLiveMusic();
+      playback = createLiveMusic();
       music.current = playback;
       energy.current = createEnergyReader(playback.analyser);
       await playback.start();
-      setSound(true);
+      if (music.current === playback) setSound(true);
     } catch {
-      music.current?.stop();
-      music.current = null;
-      energy.current = null;
+      if (music.current !== playback) return;
+      stopSound();
       setSoundError(true);
     }
   }
+
+  const showStart =
+    !started && position === 1 && Boolean(slideProps.data.recap);
+
+  function begin(rewind: boolean) {
+    if (started || !slideProps.data.recap) return;
+    setStarted(true);
+    if (rewind) {
+      restart.current = true;
+      stage.current?.focus({ preventScroll: true });
+      if (!autoPlay) onAutoPlayToggle();
+    }
+    if (!muted.current) void startSound();
+  }
+
+  function toggleSound() {
+    setStarted(true);
+    muted.current = music.current !== null;
+    if (muted.current) stopSound();
+    else void startSound();
+  }
+
+  const onFirstKey = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (event.key === 'Enter') {
+      if (
+        !showStart ||
+        target?.closest(
+          'button, select, input, textarea, summary, a, [contenteditable]',
+        )
+      )
+        return;
+      event.preventDefault();
+      begin(true);
+    } else if (
+      !target?.closest('[data-start], [data-sound]') &&
+      event.key !== 'Tab'
+    ) {
+      begin(false);
+    }
+  });
+  const onFirstPointer = useEffectEvent((event: PointerEvent) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    if (
+      event.type !==
+      (event.pointerType === 'mouse' ? 'pointerdown' : 'pointerup')
+    )
+      return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-start], [data-sound]')
+    )
+      return;
+    begin(false);
+  });
+
+  useEffect(() => {
+    if (started) return;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal, capture: true };
+    document.addEventListener('keydown', onFirstKey, options);
+    document.addEventListener('pointerdown', onFirstPointer, options);
+    document.addEventListener('pointerup', onFirstPointer, options);
+    return () => listeners.abort();
+  }, [started]);
 
   const canGoPrevious = position > 1;
   const canGoNext = position < total;
@@ -255,6 +331,12 @@ export function Stage({
       } else {
         elapsed += delta;
       }
+      if (restart.current) {
+        restart.current = false;
+        storyTime = 0;
+        elapsed = 0;
+        advanced = false;
+      }
       if (active.id === 'quiz' && slideProps.selectedChoice != null)
         revealedAt ??= now;
       else revealedAt = undefined;
@@ -265,6 +347,7 @@ export function Stage({
       music.current?.sync(
         active,
         slideProps.data.recap?.year ?? 0,
+        storyTime,
         elapsed,
         speed,
         paused,
@@ -359,6 +442,17 @@ export function Stage({
           />
         </div>
         {Overlay && <Overlay {...slideProps} onSelectChoice={onSelectChoice} />}
+        {showStart ? (
+          <button
+            type="button"
+            className={styles.startPrompt}
+            data-start
+            aria-label={messages.startPrompt}
+            onClick={() => begin(true)}
+          >
+            {`> ${messages.startPrompt}`}
+          </button>
+        ) : null}
         <A11yLayer text={a11y} className={styles.visuallyHidden} />
       </div>
       <button
@@ -421,7 +515,8 @@ export function Stage({
           className={styles.viewerButton}
           aria-pressed={sound}
           aria-label={messages.sound}
-          onClick={() => void toggleSound()}
+          data-sound
+          onClick={toggleSound}
         >
           <svg
             viewBox="0 0 24 24"

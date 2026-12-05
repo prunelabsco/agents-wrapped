@@ -1,8 +1,14 @@
-import { scheduleCue } from '../audio/cues';
-import { beatMs, musicSeed, scheduleBeat } from '../audio/music';
+import {
+  beatMs,
+  scheduleBeat,
+  scheduleCue,
+  songSeed,
+  songVolume,
+} from '../audio/music';
 import { makeTimeline, type ExportRequest } from './frames';
 
 export const audioSampleRate = 48000;
+const schedulingWindowMs = 4000;
 
 export async function renderSoundtrack(request: ExportRequest, limit?: number) {
   const { scenes, duration } = makeTimeline(request);
@@ -14,45 +20,52 @@ export async function renderSoundtrack(request: ExportRequest, limit?: number) {
   );
   const speed = request.data.speed;
   const beatLength = beatMs / speed;
-  const seed = musicSeed(request.data.recap?.year ?? 0, 'story');
-  const music = context.createGain();
-  const cues = context.createGain();
-  music.connect(context.destination);
-  cues.connect(context.destination);
-  music.gain.value = 0.42;
-  cues.gain.value = 0.24;
-  const fade = Math.min(0.06, length / 1000);
-  music.gain.setValueAtTime(0.42, length / 1000 - fade);
-  music.gain.linearRampToValueAtTime(0, length / 1000);
+  const seed = songSeed(request.data.recap?.year ?? 0);
+  const bus = context.createGain();
+  bus.gain.value = songVolume;
+  bus.connect(context.destination);
+  bus.gain.setValueAtTime(songVolume, Math.max(0, length - 400) / 1000);
+  bus.gain.linearRampToValueAtTime(0, length / 1000);
 
+  let beat = 0;
   let sceneIndex = 0;
-  let energy = scenes[0]?.slide.energy ?? 0;
-  for (let beat = 0; beat * beatLength < length; beat++) {
-    const elapsed = beat * beatLength;
-    let next = scenes[sceneIndex + 1];
-    while (next && elapsed >= next.start) {
-      sceneIndex++;
-      next = scenes[sceneIndex + 1];
+  let cueIndex = 0;
+  function scheduleUntil(end: number) {
+    for (; beat * beatLength < end; beat++) {
+      const elapsed = beat * beatLength;
+      let next = scenes[sceneIndex + 1];
+      while (next && elapsed >= next.start) {
+        sceneIndex++;
+        next = scenes[sceneIndex + 1];
+      }
+      const scene = scenes[sceneIndex];
+      if (!scene) break;
+      scheduleBeat(bus, scene.slide, seed, beat, elapsed / 1000, speed);
     }
-    const scene = scenes[sceneIndex];
-    if (!scene) break;
-    energy += (scene.slide.energy - energy) * 0.65;
-    if (energy < 0.04) energy = 0;
-    scheduleBeat(
-      music,
-      { ...scene.slide, energy },
-      seed,
-      beat,
-      elapsed / 1000,
-      speed,
+    let scene = scenes[cueIndex];
+    while (scene && scene.start < end) {
+      scheduleCue(bus, scene.slide.cue, scene.start / 1000, speed);
+      scene = scenes[++cueIndex];
+    }
+  }
+
+  scheduleUntil(Math.min(schedulingWindowMs, length));
+  // Keep distant notes out of the audio graph without resetting the mix or clock.
+  const scheduling: Promise<void>[] = [];
+  for (
+    let start = schedulingWindowMs;
+    start < length;
+    start += schedulingWindowMs
+  ) {
+    scheduling.push(
+      context.suspend(start / 1000).then(() => {
+        scheduleUntil(Math.min(start + schedulingWindowMs, length));
+        return context.resume();
+      }),
     );
   }
-
-  for (const { slide, start } of scenes) {
-    if (start >= length) break;
-    scheduleCue(cues, slide.cue, start / 1000, speed);
-  }
-  return context.startRendering();
+  const [audio] = await Promise.all([context.startRendering(), ...scheduling]);
+  return audio;
 }
 
 export function soundtrackEnergy(

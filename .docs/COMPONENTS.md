@@ -95,8 +95,8 @@ web/src/
 │  ├─ scene/               helper gambar 2D: text, number, bar, list, card, grain
 │  └─ A11yLayer.tsx        teks tersembunyi untuk screen reader (aria-live)
 ├─ audio/
-│  ├─ music.ts             musik generatif WebAudio, BPM tetap, energy per slide
-│  ├─ cues.ts              riser, impact
+│  ├─ music.ts             player WebAudio dengan jam story global
+│  ├─ song.ts              lagu generatif Neon Commit, lapisan per energy, riser, impact
 │  └─ analyser.ts          energy realtime → shader
 ├─ slides/
 │  ├─ registry.ts          daftar slide + when() + durasi + mode shader + varian palet
@@ -187,7 +187,7 @@ Fallback:
 |---|---|
 | WebGL2 tidak ada | WebGL1 |
 | WebGL tidak ada sama sekali | Gradien CSS statis pakai palet agent |
-| Audio diblokir browser | Tampilkan tombol "nyalakan suara", visual tetap jalan dengan energy dari timer |
+| Audio diblokir browser | Klik prompt mulai di cover atau tekan Enter untuk mengaktifkan suara dan putar otomatis. `?mute` melewati aktivasi suara otomatis. Visual tetap jalan dengan energy dari timer saat suara mati. |
 | Tidak ada agent terdeteksi | CLI tampilkan pesan jelas + saran `--demo` |
 | Data kosong untuk slide | Slide dilewati lewat `when()` |
 | WebCodecs tidak ada | Export realtime via MediaRecorder |

@@ -1,6 +1,8 @@
-import { note, scheduleCue } from './cues';
+import { scheduleSongBeat, scheduleSongCue } from './song';
 
-export const beatMs = 60_000 / 118;
+export const bpm = 112;
+export const beatMs = 60_000 / bpm;
+export const songVolume = 0.9;
 
 export interface MusicSlide {
   id: string;
@@ -15,9 +17,7 @@ export function musicSeed(year: number, id: string) {
   return seed >>> 0;
 }
 
-const scale = [0, 3, 5, 7, 10, 12, 15];
-const roots = [0, 3, 5, 7];
-const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
+export const songSeed = (year: number) => musicSeed(year, 'song') % 16;
 
 export function scheduleBeat(
   output: AudioNode,
@@ -27,45 +27,26 @@ export function scheduleBeat(
   when: number,
   speed: number,
 ) {
-  if (!slide.energy) return;
-  const beatLength = beatMs / 1000 / speed;
-  const root =
-    42 + (roots[(Math.floor(beat / 4) + (seed % 4)) % roots.length] ?? 0);
-  const accent = slide.energy / 4;
-  const measureBeat = beat % 4;
-  if (measureBeat === 0 || measureBeat === 2) {
-    note(output, when, beatLength * 0.7, 108, 36, 0.12 + accent * 0.22);
-    note(
-      output,
-      when,
-      beatLength * 0.9,
-      hz(root),
-      hz(root),
-      0.13 * accent,
-      'triangle',
-    );
-  }
-  const degree = (Math.imul(seed ^ beat, 2654435761) >>> 0) % scale.length;
-  const pitch = hz(root + 24 + (scale[degree] ?? 0));
-  note(
+  scheduleSongBeat(
     output,
+    slide.energy,
+    seed,
+    beat,
     when,
-    beatLength * 0.84,
-    pitch,
-    pitch,
-    0.07 + accent * 0.07,
-    'triangle',
+    beatMs / 1000 / speed,
   );
-  if (slide.energy >= 3)
-    note(
-      output,
-      when + beatLength * 0.47,
-      beatLength * 0.48,
-      pitch * 1.5,
-      pitch * 1.5,
-      0.055,
-    );
 }
+
+export function scheduleCue(
+  output: AudioNode,
+  cue: MusicSlide['cue'],
+  when: number,
+  speed: number,
+) {
+  scheduleSongCue(output, cue, when, beatMs / 1000 / speed);
+}
+
+const lookaheadMs = 140;
 
 export function createLiveMusic() {
   const context = new AudioContext();
@@ -74,14 +55,17 @@ export function createLiveMusic() {
   analyser.smoothingTimeConstant = 0.65;
   analyser.connect(context.destination);
   let bus: GainNode | undefined;
-  let position: string | undefined;
+  let cueKey: string | undefined;
   let speed = 1;
   let nextBeat = 0;
+  let previousTime = 0;
 
-  function reset() {
-    if (!bus) return;
-    bus.disconnect();
+  function release() {
+    const fadingBus = bus;
+    if (!fadingBus) return;
     bus = undefined;
+    fadingBus.gain.setTargetAtTime(0, context.currentTime, 0.04);
+    setTimeout(() => fadingBus.disconnect(), 400);
   }
 
   return {
@@ -90,47 +74,53 @@ export function createLiveMusic() {
     sync(
       slide: MusicSlide,
       year: number,
+      songTime: number,
       elapsed: number,
       nextSpeed: number,
       paused: boolean,
     ) {
-      const key = `${year}/${slide.id}`;
+      const rewound = songTime < previousTime;
+      previousTime = songTime;
+      if (rewound) {
+        nextBeat = 0;
+        cueKey = undefined;
+      }
       if (paused || context.state !== 'running') {
-        reset();
-        position = undefined;
+        release();
         return;
       }
-      const newSlide = position !== key;
-      if (!bus || newSlide || speed !== nextSpeed) {
-        reset();
+      if (!bus || speed !== nextSpeed || rewound) {
+        release();
         bus = context.createGain();
-        bus.gain.value = 0.42;
+        bus.gain.value = songVolume;
         bus.connect(analyser);
-        position = key;
         speed = nextSpeed;
-        nextBeat = Math.ceil(elapsed / beatMs);
-        if (newSlide && elapsed < 160) {
-          nextBeat = 0;
-          scheduleCue(bus, slide.cue, context.currentTime, speed);
-        }
+        nextBeat = Math.max(0, Math.ceil((songTime - 32 * speed) / beatMs));
       }
-      nextBeat = Math.max(nextBeat, Math.floor(elapsed / beatMs));
-      while ((nextBeat * beatMs - elapsed) / speed < 130) {
-        const when =
-          context.currentTime +
-          Math.max(0.006, (nextBeat * beatMs - elapsed) / speed / 1000);
+
+      const now = context.currentTime;
+      const key = `${year}/${slide.id}`;
+      if (cueKey !== key) {
+        cueKey = key;
+        if (elapsed < 160) scheduleCue(bus, slide.cue, now + 0.01, speed);
+      }
+
+      nextBeat = Math.max(nextBeat, Math.floor(songTime / beatMs));
+      while ((nextBeat * beatMs - songTime) / speed < lookaheadMs) {
+        const offset = (nextBeat * beatMs - songTime) / speed / 1000;
         scheduleBeat(
           bus,
           slide,
-          musicSeed(year, slide.id),
+          songSeed(year),
           nextBeat++,
-          when,
+          now + Math.max(0.006, offset),
           speed,
         );
       }
     },
     stop() {
-      reset();
+      bus?.disconnect();
+      bus = undefined;
       void context.close().catch(() => undefined);
     },
   };

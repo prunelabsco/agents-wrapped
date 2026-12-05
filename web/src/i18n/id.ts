@@ -197,6 +197,7 @@ export const id = {
   soundError: 'Suara gagal dimulai. Coba lagi.',
   hideProjects: 'Sembunyikan nama project',
   autoPlay: 'Putar otomatis',
+  startPrompt: 'tekan enter atau tap untuk mulai',
   playShort: 'Putar',
   pauseShort: 'Jeda',
   agentsShort: 'Agent',

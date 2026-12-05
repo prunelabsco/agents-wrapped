@@ -194,6 +194,7 @@ export const en = {
   soundError: 'Sound could not start. Try again.',
   hideProjects: 'Hide project names',
   autoPlay: 'Auto-play',
+  startPrompt: 'press enter or tap to play',
   playShort: 'Play',
   pauseShort: 'Pause',
   agentsShort: 'Agents',
