@@ -201,19 +201,67 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
   expect(result.containsSourceProject).toBe(false);
 });
 
+test('starts the exported Story quiz at the peak-hour result', async ({
+  page,
+}) => {
+  await page.goto('/?demo=multi&lang=id');
+  const labels = await page.evaluate(async (source) => {
+    const { createExportFrames, makeTimeline } = await import(source);
+    const recap = await fetch('/api/demo?agents=all').then((response) =>
+      response.json(),
+    );
+    const request = {
+      preset: 'story',
+      data: { recap, stats: recap.combined, hideProjects: false, speed: 1 },
+      locale: 'id',
+      activeSlide: 'cover',
+      reducedMotion: true,
+      sound: false,
+    };
+    const scene = makeTimeline(request).scenes.find(
+      ({ slide }: { slide: { id: string } }) => slide.id === 'quiz',
+    );
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!scene || !context) throw new Error('Missing quiz scene or canvas');
+    const drawn: string[] = [];
+    const fill = context.fillText.bind(context);
+    context.fillText = (label, x, y, width) => {
+      drawn.push(label);
+      fill(label, x, y, width);
+    };
+    const frames = createExportFrames(canvas, request);
+    try {
+      frames.draw(scene.start);
+      return drawn;
+    } finally {
+      frames.dispose();
+    }
+  }, '/src/export/frames.ts');
+  expect(labels).toContain('Jam paling aktif');
+  expect(labels).toContain('20.00');
+  expect(labels).not.toContain('Jam berapa kamu paling aktif?');
+});
+
 test('uses the localized ExportSheet, cancels a job, and downloads a private card', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?demo&lang=id&hideProjects=1&mute');
-  await page.getByRole('button', { name: 'Ekspor', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Ekspor' });
+  await page.getByRole('button', { name: 'Unduh', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Unduh' });
   await expect(
     dialog.getByRole('checkbox', { name: 'Sembunyikan nama project' }),
   ).toBeChecked();
   await expect(
     dialog.getByRole('checkbox', { name: 'Sertakan suara' }),
   ).not.toBeChecked();
+  const help = dialog.getByRole('button', {
+    name: 'Tentang penyamaran project',
+  });
+  await help.hover();
+  await expect(dialog.getByRole('tooltip')).toHaveCSS('opacity', '1');
+  await expect(help).toHaveAccessibleDescription(/project-01/);
   await expect(
     dialog.getByRole('img', { name: 'Frame pertama' }),
   ).toBeVisible();
@@ -223,7 +271,10 @@ test('uses the localized ExportSheet, cancels a job, and downloads a private car
   await dialog.getByRole('button', { name: 'Unduh', exact: true }).click();
   await dialog.getByRole('button', { name: 'Batalkan ekspor' }).click();
   await expect(dialog.getByRole('status')).toHaveText('Ekspor dibatalkan.');
-  await dialog.getByRole('combobox', { name: 'Format' }).selectOption('card');
+  await dialog.getByRole('button', { name: /^Format:/ }).click();
+  await dialog
+    .getByRole('button', { name: 'Kartu · PNG', exact: true })
+    .click();
   await expect(
     dialog.getByRole('checkbox', { name: 'Sertakan suara' }),
   ).toBeDisabled();

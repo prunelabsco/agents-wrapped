@@ -64,10 +64,10 @@ for (const lang of ['en', 'id'] as const) {
             diagnostics.violations.add(
               `${slide}: ${text} extends outside the canvas`,
             );
-          const toolbar = stage.querySelectorAll(
-            '[data-viewer-controls] > button, [data-viewer-controls] > select, [data-viewer-controls] > [role="radiogroup"]',
+          const toolbar = stage.parentElement?.querySelectorAll(
+            '[data-viewer-controls] > button, [data-viewer-controls] summary',
           );
-          for (const control of toolbar) {
+          for (const control of toolbar ?? []) {
             const bounds = control.getBoundingClientRect();
             if (
               left < bounds.right - 1 &&

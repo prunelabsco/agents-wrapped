@@ -1,10 +1,13 @@
+import { personaNameKey } from '../../../../src/core/heuristics/persona-names';
+import { describePersona } from './Persona';
 import { formatSlideStatus } from '../../player/StatusLine';
 import { stageWidth } from '../../stage/renderer';
 import { describeRows, type StatRow } from '../../stage/scene/list';
 import { wrapText } from '../../stage/scene/text';
 import type { SlideDef, SlideProps } from '../registry';
 
-function summaryData({ data, locale, t }: SlideProps) {
+function summaryData(props: SlideProps) {
+  const { data, locale, t } = props;
   const { recap, stats } = data;
   const format = new Intl.NumberFormat(locale);
   const metrics: StatRow[] = [];
@@ -41,6 +44,7 @@ function summaryData({ data, locale, t }: SlideProps) {
     [];
   const profile: StatRow[] = [];
   const code = stats?.persona?.code.trim();
+  const personaName = code && personaNameKey(code);
   if (code) profile.push({ label: t('personaTitle'), value: code });
   if (stats?.devAge)
     profile.push({
@@ -55,6 +59,10 @@ function summaryData({ data, locale, t }: SlideProps) {
     metrics,
     models,
     profile,
+    personaDetails:
+      code && personaName
+        ? `${t(personaName)}. ${describePersona(code, props)}`
+        : '',
   };
 }
 
@@ -77,7 +85,8 @@ export const summarySlide: SlideDef = {
     ),
   status: (props) => formatSlideStatus(props, props.t('summaryStatus')),
   a11y: (props) => {
-    const { year, agents, metrics, models, profile } = summaryData(props);
+    const { year, agents, metrics, models, profile, personaDetails } =
+      summaryData(props);
     return [
       props.t('summaryStatus'),
       year,
@@ -85,13 +94,14 @@ export const summarySlide: SlideDef = {
       ...metrics.map(({ label, value }) => `${label}: ${value}`),
       models.length ? describeRows(props.t('modelTitle'), models) : '',
       ...profile.map(({ label, value }) => `${label}: ${value}`),
-      props.data.stats?.devAge ? props.t('devAgeDisclaimer') : '',
+      personaDetails,
     ]
       .filter(Boolean)
       .join('. ');
   },
   draw: ({ context, palette }, _time, props) => {
-    const { year, agents, metrics, models, profile } = summaryData(props);
+    const { year, agents, metrics, models, profile, personaDetails } =
+      summaryData(props);
     const x = 84;
     const width = stageWidth - 2 * x;
     const right = x + width - 35;
@@ -119,6 +129,7 @@ export const summarySlide: SlideDef = {
     );
 
     const columnWidth = (width - 70) / Math.max(1, metrics.length);
+    let metricLabelLines = 0;
     metrics.forEach(({ value, label }, index) => {
       const column = left + columnWidth * index;
       context.font = '850 78px "Archivo Variable"';
@@ -126,19 +137,21 @@ export const summarySlide: SlideDef = {
       context.fillText(value, column, 713, columnWidth - 16);
       context.font = '600 34px "Archivo Variable"';
       context.fillStyle = palette.colors[4];
-      wrapText(context, label, columnWidth - 16).forEach((line, lineIndex) => {
+      const lines = wrapText(context, label, columnWidth - 16);
+      metricLabelLines = Math.max(metricLabelLines, lines.length);
+      lines.forEach((line, lineIndex) => {
         context.fillText(line, column, 774 + lineIndex * 39, columnWidth - 16);
       });
     });
 
-    let y = metrics.length ? 841 : 645;
+    let y = metrics.length ? 834 + (metricLabelLines - 1) * 39 : 660;
     if (models.length) {
       context.font = '650 36px "JetBrains Mono Variable"';
       context.fillStyle = palette.text;
       context.fillText(props.t('modelTitle'), left, y, width - 70);
-      y += 82;
+      y += 76;
     }
-    for (const { label, value } of [...models, ...profile]) {
+    for (const [index, { label, value }] of [...models, ...profile].entries()) {
       context.strokeStyle = palette.colors[1];
       context.beginPath();
       context.moveTo(left, y - 40);
@@ -152,20 +165,21 @@ export const summarySlide: SlideDef = {
       context.font = '650 38px "JetBrains Mono Variable"';
       context.fillStyle = palette.text;
       context.fillText(value, right, y, 190);
-      y += 103;
+      if (index === models.length && personaDetails) {
+        context.textAlign = 'left';
+        context.fillStyle = palette.colors[4];
+        context.font = '500 31px "Archivo Variable"';
+        const lines = wrapText(context, personaDetails, width - 70);
+        lines.forEach((line, lineIndex) => {
+          context.fillText(line, left, y + 48 + lineIndex * 36, width - 70);
+        });
+        y += 30 + lines.length * 36;
+      }
+      y += 84;
     }
 
     context.textAlign = 'left';
     context.fillStyle = palette.colors[4];
-    if (props.data.stats?.devAge) {
-      context.font = '550 36px "Archivo Variable"';
-      wrapText(context, props.t('devAgeDisclaimer'), width - 70).forEach(
-        (line, index) => {
-          context.fillText(line, left, y - 14 + index * 42, width - 70);
-        },
-      );
-    }
-
     context.font = '550 31px "JetBrains Mono Variable"';
     context.fillStyle = palette.colors[4];
     context.fillText('npx @kearakha/agents-wrapped', left, 1534, width - 70);

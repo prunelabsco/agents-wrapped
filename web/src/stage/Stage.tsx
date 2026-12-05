@@ -3,10 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createEnergyReader, timedReaction } from '../audio/analyser';
 import { createLiveMusic } from '../audio/music';
 import styles from '../app/App.module.css';
-import { ExportSheet } from '../export/ExportSheet';
-import { downloadSummaryPng, downloadTradingCardPng } from '../export/png';
-import { hasProjects } from '../slides/core/Projects';
-import { summarySlide } from '../slides/core/Summary';
+import { ExportSheet, ViewerSelect } from '../export/ExportSheet';
 import type { Messages } from '../i18n/en';
 import { SpeedControl, type PlaybackSpeed } from '../player/SpeedControl';
 import { bindGestures } from '../player/gestures';
@@ -40,26 +37,22 @@ function AgentSelect({
   label: string;
 }) {
   return (
-    <select
-      className={styles.viewerButton}
-      aria-label={label}
+    <ViewerSelect
+      label={label}
       value={filter.agent ?? 'combined'}
-      onChange={(event) => {
-        const option = filter.agents.find(
-          (agent) => agent === event.currentTarget.value,
-        );
-        filter.select(option ?? null);
-      }}
-    >
-      <option key="combined" value="combined">
-        {messages.allAgents}
-      </option>
-      {filter.agents.map((agent) => (
-        <option key={agent} value={agent}>
-          {messages[agent]}
-        </option>
-      ))}
-    </select>
+      options={[
+        { value: 'combined', label: messages.allAgents },
+        ...filter.agents.map((value) => ({ value, label: messages[value] })),
+      ]}
+      onChange={(value) =>
+        filter.select(filter.agents.find((id) => id === value) ?? null)
+      }
+      compactLabel={
+        filter.agent
+          ? messages[filter.agent].split(' ')[0]
+          : messages.agentsShort
+      }
+    />
   );
 }
 
@@ -102,10 +95,10 @@ export function Stage({
     locale,
     data: { speed },
   } = slideProps;
+  const shell = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef<{ x: number; y: number }>(null);
-  const isCard = slide.id === 'trading-cards';
   const music = useRef<ReturnType<typeof createLiveMusic>>(null);
   const energy = useRef<() => number>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -136,29 +129,13 @@ export function Stage({
     }
   }
 
-  const [downloadState, setDownloadState] = useState<
-    'idle' | 'pending' | 'error'
-  >('idle');
-
-  async function download() {
-    setDownloadState('pending');
-    try {
-      await (isCard ? downloadTradingCardPng : downloadSummaryPng)(
-        slideProps,
-        palette,
-      );
-      setDownloadState('idle');
-    } catch {
-      setDownloadState('error');
-    }
-  }
-
   const canGoPrevious = position > 1;
   const canGoNext = position < total;
   const prompt = canGoNext ? messages.continuePrompt : messages.completePrompt;
   const a11y = slide.a11y(slideProps);
   const status = slide.status(slideProps);
   const { Overlay } = slide;
+  const demo = new URLSearchParams(location.search).has('demo');
   const format = new Intl.NumberFormat(locale, { useGrouping: false });
   const readFrame = useEffectEvent(() => ({
     slide,
@@ -181,7 +158,11 @@ export function Stage({
   useEffect(() => {
     const target = stage.current;
     if (!target) return;
-    const unbind = bindGestures(target, { move, hold, togglePause });
+    const unbind = bindGestures(
+      target,
+      { move, hold, togglePause },
+      shell.current ?? target,
+    );
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
     target.addEventListener(
@@ -228,6 +209,7 @@ export function Stage({
     let slideId: string | undefined;
     let storyId: string | undefined;
     let elapsed = 0;
+    let revealedAt: number | undefined;
     let advanced = false;
     let storyTime = 0;
     let mode: ShaderMode | undefined;
@@ -269,9 +251,15 @@ export function Stage({
         mode = active.shaderMode;
         elapsed = 0;
         advanced = false;
+        revealedAt = undefined;
       } else {
         elapsed += delta;
       }
+      if (active.id === 'quiz' && slideProps.selectedChoice != null)
+        revealedAt ??= now;
+      else revealedAt = undefined;
+      const revealTime =
+        revealedAt === undefined ? undefined : now - revealedAt;
       previous = paused ? undefined : now;
       previousSpeed = speed;
       music.current?.sync(
@@ -293,7 +281,7 @@ export function Stage({
                 time,
                 active.id === 'trading-cards' && pointer.current
                   ? { ...slideProps, pointer: pointer.current }
-                  : slideProps,
+                  : { ...slideProps, revealTime },
               ),
             palette: activePalette,
             status,
@@ -334,40 +322,63 @@ export function Stage({
   }, []);
 
   return (
-    <div
-      ref={stage}
-      className={styles.stage}
-      role="group"
-      aria-label={messages.title}
-      data-slide={slide.id}
-      tabIndex={0}
-    >
-      <canvas
-        ref={canvas}
-        width={stageWidth}
-        height={stageHeight}
-        role="img"
-        aria-label={a11y}
-      />
-      <div className={styles.overlay}>
-        <button
-          type="button"
-          className={styles.zone}
-          data-direction="previous"
-          aria-label={messages.previousSlide}
-          aria-disabled={!canGoPrevious}
-          tabIndex={canGoPrevious ? 0 : -1}
+    <div ref={shell} className={styles.playerShell}>
+      <div
+        ref={stage}
+        className={styles.stage}
+        role="group"
+        aria-label={messages.title}
+        data-slide={slide.id}
+        tabIndex={0}
+      >
+        <canvas
+          ref={canvas}
+          width={stageWidth}
+          height={stageHeight}
+          role="img"
+          aria-label={a11y}
         />
-        <button
-          type="button"
-          className={styles.zone}
-          data-direction="next"
-          aria-label={messages.nextSlide}
-          aria-disabled={!canGoNext}
-          tabIndex={canGoNext ? 0 : -1}
-        />
+        <div className={styles.overlay}>
+          <button
+            type="button"
+            className={styles.zone}
+            data-direction="previous"
+            aria-label={messages.previousSlide}
+            aria-disabled={!canGoPrevious}
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+          <button
+            type="button"
+            className={styles.zone}
+            data-direction="next"
+            aria-label={messages.nextSlide}
+            aria-disabled={!canGoNext}
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+        </div>
+        {Overlay && <Overlay {...slideProps} onSelectChoice={onSelectChoice} />}
+        <A11yLayer text={a11y} className={styles.visuallyHidden} />
       </div>
-      {Overlay && <Overlay {...slideProps} onSelectChoice={onSelectChoice} />}
+      <button
+        type="button"
+        aria-label={messages.previousSlide}
+        data-direction="previous"
+        disabled={!canGoPrevious}
+        className={`${styles.viewerButton} ${styles.previous}`}
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label={messages.nextSlide}
+        data-direction="next"
+        disabled={!canGoNext}
+        className={`${styles.viewerButton} ${styles.next}`}
+      >
+        ›
+      </button>
       <div className={styles.viewerControls} data-viewer-controls>
         {slideProps.data.recap ? (
           <button
@@ -377,7 +388,19 @@ export function Stage({
             aria-label={messages.autoPlay}
             onClick={onAutoPlayToggle}
           >
-            {autoPlay ? messages.pauseShort : messages.playShort}
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              {autoPlay ? (
+                <path d="M6 4h4v16H6zm8 0h4v16h-4z" />
+              ) : (
+                <path d="M7 4v16l13-8z" />
+              )}
+            </svg>
           </button>
         ) : null}
         <SpeedControl
@@ -400,23 +423,29 @@ export function Stage({
           aria-label={messages.sound}
           onClick={() => void toggleSound()}
         >
-          {messages.sound}
+          <svg
+            viewBox="0 0 24 24"
+            width="19"
+            height="19"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            {sound ? (
+              <path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" />
+            ) : (
+              <path d="m16 10 5 5m0-5-5 5" />
+            )}
+          </svg>
         </button>
         {soundError ? (
           <p role="alert" className={styles.soundError}>
             {messages.soundError}
           </p>
-        ) : null}
-        {hasProjects(slideProps.data) ? (
-          <button
-            type="button"
-            className={styles.viewerButton}
-            aria-label={messages.hideProjects}
-            aria-pressed={slideProps.data.hideProjects}
-            onClick={onHideProjectsToggle}
-          >
-            {messages.projectAliasShort}
-          </button>
         ) : null}
         {agentFilter ? (
           <AgentSelect
@@ -435,43 +464,18 @@ export function Stage({
           </button>
         ) : null}
       </div>
+      {demo ? (
+        <span className={styles.demoLabel}>{messages.demoData}</span>
+      ) : null}
       {exportOpen ? (
         <ExportSheet
           slide={slide.id}
           current={slideProps}
           hasSound={sound}
+          onHideProjectsToggle={onHideProjectsToggle}
           onClose={() => setExportOpen(false)}
         />
       ) : null}
-      {isCard || slide.id === summarySlide.id || (!canGoNext && agentFilter) ? (
-        <div className={isCard ? styles.cardDownload : styles.summaryDownload}>
-          {!canGoNext && agentFilter ? (
-            <AgentSelect
-              filter={agentFilter}
-              messages={messages}
-              label={messages.agentWrapped}
-            />
-          ) : null}
-          {isCard || slide.id === summarySlide.id ? (
-            <button
-              type="button"
-              className={styles.viewerButton}
-              disabled={downloadState === 'pending'}
-              onClick={() => void download()}
-            >
-              {downloadState === 'pending'
-                ? messages.summaryDownloading
-                : isCard
-                  ? messages.cardsDownload
-                  : messages.summaryDownload}
-            </button>
-          ) : null}
-          {downloadState === 'error' ? (
-            <p role="alert">{messages.summaryDownloadError}</p>
-          ) : null}
-        </div>
-      ) : null}
-      <A11yLayer text={a11y} className={styles.visuallyHidden} />
     </div>
   );
 }

@@ -55,16 +55,67 @@ declare module 'react/jsx-runtime' {
       };
       button: {
         type: 'button';
-        key?: number;
+        key?: number | string;
         className?: string;
-        children?: string;
+        children?: string | Element;
         onClick?: () => void;
         tabIndex?: number;
         'aria-label'?: string;
         'aria-disabled'?: boolean;
         'aria-pressed'?: boolean;
+        'aria-describedby'?: string;
+        'aria-expanded'?: boolean;
+        onKeyDown?: (
+          event: Pick<
+            KeyboardEvent,
+            'key' | 'preventDefault' | 'stopPropagation'
+          >,
+        ) => void;
         disabled?: boolean;
       };
+      details: {
+        className?: string;
+        ref?: RefObject<HTMLDetailsElement | null>;
+        onBlur?: (event: {
+          currentTarget: HTMLDetailsElement;
+          relatedTarget: Node | null;
+        }) => void;
+        onKeyDown?: (
+          event: Pick<
+            KeyboardEvent,
+            'key' | 'preventDefault' | 'stopPropagation'
+          >,
+        ) => void;
+        children?: Element[];
+      };
+      summary: {
+        className?: string;
+        role?: 'button';
+        ref?: RefObject<HTMLElement | null>;
+        'aria-label'?: string;
+        'aria-disabled'?: boolean;
+        onClick?: (event: Pick<MouseEvent, 'preventDefault'>) => void;
+        children?: string;
+      };
+      span: {
+        id?: string;
+        className?: string;
+        role?: 'tooltip';
+        children?: string;
+      };
+      svg: {
+        viewBox: string;
+        width: string;
+        height: string;
+        fill: string;
+        stroke?: string;
+        strokeWidth?: string;
+        strokeLinecap?: string;
+        strokeLinejoin?: string;
+        'aria-hidden'?: string;
+        children?: Element | Element[];
+      };
+      path: { d: string };
       label: {
         key?: string | number;
         className?: string;

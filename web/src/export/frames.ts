@@ -112,7 +112,11 @@ export function createExportFrames(
     const { slide, index, start } = scene;
     const time = (elapsed - start) * data.speed;
     const selection = slide.id === activeSlide ? selectedChoice : undefined;
-    const slideProps = { ...props, selectedChoice: selection };
+    const slideProps = {
+      ...props,
+      selectedChoice: selection,
+      showQuizResult: preset === 'story' && slide.id === 'quiz',
+    };
     const palette = shaderPalette(slide);
     renderer.renderFrame(
       time,
@@ -179,6 +183,7 @@ export async function previewFrames(
   try {
     frames.draw(0);
     const first = await canvasBlob(canvas);
+    if (request.preset === 'card') return [first];
     frames.draw(Math.max(0, frames.duration - 35));
     const last = await canvasBlob(canvas);
     return [first, last];

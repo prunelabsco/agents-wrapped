@@ -22,6 +22,18 @@ export const personaTeaseSlide: SlideDef = {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     const lines = wrapText(context, t('personaTeaseTitle'), width);
+    const panelHeight = lines.length * 126 + 100;
+    context.fillStyle = palette.colors[0];
+    context.beginPath();
+    context.roundRect(
+      58,
+      900 - panelHeight / 2,
+      stageWidth - 116,
+      panelHeight,
+      36,
+    );
+    context.fill();
+    context.fillStyle = palette.text;
     const typed = typeText(lines.join('\n'), time, { reducedMotion }).split(
       '\n',
     );

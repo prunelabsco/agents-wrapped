@@ -502,7 +502,7 @@ test('draws localized status, progress, and a time-driven prompt on the export c
             128 + context.measureText(messages.continuePrompt).width,
           );
           const segmentX = Math.ceil(
-            702 + (280 - context.measureText('1/2').width) / 2,
+            734 + (238 - context.measureText('1/2').width) / 2,
           );
           function frame(
             time: number,
@@ -535,7 +535,7 @@ test('draws localized status, progress, and a time-driven prompt on the export c
             );
             return {
               labels: [...labels],
-              nextSegment: accent(segmentX, 88),
+              nextSegment: accent(segmentX, 85),
               cursor: accent(cursorX, 1814),
             };
           }
@@ -675,10 +675,11 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
   const canvas = page.locator('canvas');
   const previous = page.getByRole('button', { name: en.previousSlide });
   const next = page.getByRole('button', { name: en.nextSlide });
-  const speedControl = page.getByRole('radiogroup', { name: en.playbackSpeed });
-  const slow = speedControl.getByRole('radio', { name: '0.75×' });
-  const normal = speedControl.getByRole('radio', { name: '1×' });
-  const fast = speedControl.getByRole('radio', { name: '1.5×' });
+  const speed = (messages: typeof en | typeof id, value: string) =>
+    page.getByRole('button', {
+      name: `${messages.playbackSpeed}: ${value}×`,
+      exact: true,
+    });
   const readFrame = async () =>
     Number(await canvas.getAttribute('data-elapsed'));
   const advance = async (ms: number) => {
@@ -686,7 +687,7 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
     return readFrame();
   };
   await expect(live).toHaveText('Synthetic first slide');
-  await expect(normal).toBeChecked();
+  await expect(speed(en, '1')).toBeVisible();
   await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#3d7bff');
   await expect(previous).toBeDisabled();
   await next.tap();
@@ -695,8 +696,8 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
   await expect
     .poll(() =>
       page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-        const x = Math.floor((116 * canvas.width) / 1080);
-        const y = Math.floor((88 * canvas.height) / 1920);
+        const x = Math.floor((91 * canvas.width) / 1080);
+        const y = Math.floor((85 * canvas.height) / 1920);
         const pixel = canvas.getContext('2d')?.getImageData(x, y, 1, 1).data;
         return pixel && Array.from(pixel);
       }),
@@ -711,23 +712,16 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
   await page.keyboard.press('Space');
   await page.clock.runFor(50);
   const pausedFrame = await readFrame();
-  await page.getByText('1.5×', { exact: true }).tap();
-  await expect(fast).toBeChecked();
-  await expect(live).toHaveText('Synthetic second slide');
-  const privacy = page.getByRole('button', { name: en.hideProjects });
-  await privacy.press('Space');
-  await expect(privacy).toHaveAttribute('aria-pressed', 'true');
+  await speed(en, '1').tap();
+  await expect(speed(en, '1.5')).toBeVisible();
+  await speed(en, '1.5').tap();
+  await expect(speed(en, '0.75')).toBeVisible();
+  await speed(en, '0.75').tap();
+  await speed(en, '1').tap();
   expect(await advance(160)).toBe(pausedFrame);
   await page.getByRole('button', { name: en.switchLanguage }).tap();
-  await expect(
-    page.getByRole('button', { name: id.hideProjects }),
-  ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
-  await expect(
-    page
-      .getByRole('radiogroup', { name: id.playbackSpeed })
-      .getByRole('radio', { name: '1.5×' }),
-  ).toBeChecked();
+  await expect(speed(id, '1.5')).toBeVisible();
   await expect(live).toHaveText('Synthetic second slide');
   await page.clock.runFor(150);
   expect(await readFrame()).toBe(pausedFrame);
@@ -752,14 +746,16 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
 
   const wallTime = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(wallTime + 2000);
-  await normal.press('Space');
-  await expect(normal).toBeChecked();
+  await speed(en, '1.5').press('Space');
+  await speed(en, '0.75').press('Space');
+  await expect(speed(en, '1')).toBeVisible();
   const atNormal = await advance(32);
   const beforeSlow = await advance(160);
   expect(beforeSlow - atNormal).toBe(160);
 
-  await normal.press('ArrowLeft');
-  await expect(slow).toBeChecked();
+  await speed(en, '1').press('Enter');
+  await speed(en, '1.5').press('Enter');
+  await expect(speed(en, '0.75')).toBeVisible();
   const atSlow = await advance(16);
   expect(atSlow - beforeSlow).toBe(16);
   const beforePause = await advance(160);
@@ -767,8 +763,9 @@ test('navigates, pauses, and changes playback speed with reduced motion support'
 
   await stage.press('Space');
   expect(await advance(160)).toBe(beforePause);
-  await fast.press('Space');
-  await expect(fast).toBeChecked();
+  await speed(en, '0.75').press('Space');
+  await speed(en, '1').press('Space');
+  await expect(speed(en, '1.5')).toBeVisible();
   expect(await advance(160)).toBe(beforePause);
   await stage.press('Space');
   expect(await advance(16)).toBe(beforePause);
@@ -1039,8 +1036,14 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
 
   const canvas = page.getByRole('img');
   await page.goto('/?t=rankings&hideProjects=1&lang=en#story');
-  const privacy = page.getByRole('button', { name: en.hideProjects });
-  await expect(privacy).toHaveAttribute('aria-pressed', 'true');
+  const privacy = page.getByRole('checkbox', { name: en.hideProjects });
+  const englishDownload = page.getByRole('button', {
+    name: en.exportTitle,
+    exact: true,
+  });
+  await englishDownload.click();
+  await expect(privacy).toBeChecked();
+  await page.getByRole('button', { name: en.exportClose }).click();
   await expect(canvas).toBeVisible();
   const labels = await canvas.evaluateHandle((element: HTMLCanvasElement) => {
     const context = element.getContext('2d');
@@ -1085,9 +1088,10 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
       [...text].some((label) => label.includes('Synthetic Project')),
     ),
   ).toBe(false);
-  await privacy.press('Space');
-  await expect(privacy).toBeFocused();
-  await expect(privacy).toHaveAttribute('aria-pressed', 'false');
+  await englishDownload.click();
+  await privacy.uncheck();
+  await expect(privacy).not.toBeChecked();
+  await page.getByRole('button', { name: en.exportClose }).click();
   await expect(page).toHaveURL('/?t=rankings&lang=en#story');
   await expect(canvas).toHaveAccessibleName(
     /^Sessions by project\. Synthetic Project 1: 6/,
@@ -1095,10 +1099,16 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   await drawn('Synthetic Project 1');
 
   await page.getByRole('button', { name: en.switchLanguage }).tap();
-  const privacyId = page.getByRole('button', { name: id.hideProjects });
-  await expect(privacyId).toHaveAttribute('aria-pressed', 'false');
-  await privacyId.tap();
-  await expect(privacyId).toHaveAttribute('aria-pressed', 'true');
+  const indonesianDownload = page.getByRole('button', {
+    name: id.exportTitle,
+    exact: true,
+  });
+  const privacyId = page.getByRole('checkbox', { name: id.hideProjects });
+  await indonesianDownload.click();
+  await expect(privacyId).not.toBeChecked();
+  await privacyId.check();
+  await expect(privacyId).toBeChecked();
+  await page.getByRole('button', { name: id.exportClose }).click();
   await expect(page).toHaveURL('/?t=rankings&lang=id&hideProjects=1#story');
   await expect(canvas).toHaveAccessibleName(
     /^Sesi per project\. project-01: 6/,
@@ -1123,7 +1133,9 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   await expect(page.getByRole('button', { name: id.nextSlide })).toBeDisabled();
   await labels.dispose();
   await page.reload();
-  await expect(privacyId).toHaveAttribute('aria-pressed', 'true');
+  await indonesianDownload.click();
+  await expect(privacyId).toBeChecked();
+  await page.getByRole('button', { name: id.exportClose }).click();
   expect(rankingsRequests).toBe(2);
   const stageId = page.getByRole('group', { name: id.title });
   for (let index = 0; index < 4; index++) await stageId.press('ArrowRight');
@@ -1138,7 +1150,9 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
   await expect(canvas).toHaveAccessibleName(
     /^Sessions by project\. Synthetic Project 1: 6/,
   );
-  await expect(privacy).toHaveAttribute('aria-pressed', 'false');
+  await englishDownload.click();
+  await expect(privacy).not.toBeChecked();
+  await page.getByRole('button', { name: en.exportClose }).click();
   await expect(next).toBeDisabled();
 });
 
@@ -1395,7 +1409,7 @@ test('shows activity and token estimates in registry order in both languages', a
               moveTo(x, y);
             };
             context.lineTo = (x, y) => {
-              if (context.lineWidth > 3)
+              if (context.lineWidth >= 15)
                 bars.push(Math.hypot(x - startX, y - startY));
               lineTo(x, y);
             };
@@ -1546,11 +1560,11 @@ test('reveals the persona and downloads a localized Summary card', async ({
   ).toHaveCount(0);
   await stage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(
-    'Your coding persona. BDOQ. The Night Launch Lead',
+    /Your coding persona\. BDOQ\. The Night Launch Lead.*delegated tasks/,
   );
   await page.getByRole('button', { name: en.switchLanguage }).tap();
   await expect(canvas).toHaveAccessibleName(
-    'Persona ngodingmu. BDOQ. Kapten Rilis Malam',
+    /Persona ngodingmu\. BDOQ\. Kapten Rilis Malam.*mendelegasikan tugas/,
   );
   await page.getByRole('button', { name: id.switchLanguage }).tap();
   await expect
@@ -1589,7 +1603,8 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(name).not.toContain('Test Model 4');
     expect(name).not.toContain('Synthetic private project');
     expect(name).toContain(`${messages.devAgeTitle}: 95`);
-    expect(name).toContain(messages.devAgeDisclaimer);
+    expect(name).not.toContain(messages.devAgeDisclaimer);
+    expect(name).toContain(messages.personaDelegate);
     await expect(
       page.getByRole('button', { name: messages.nextSlide }),
     ).toBeDisabled();
@@ -1597,9 +1612,13 @@ test('reveals the persona and downloads a localized Summary card', async ({
     await calls.evaluate(({ exportedText }) => {
       exportedText.length = 0;
     });
-    const downloadPromise = page.waitForEvent('download');
     await page
-      .getByRole('button', { name: messages.summaryDownload })
+      .getByRole('button', { name: messages.exportTitle, exact: true })
+      .click();
+    const dialog = page.getByRole('dialog', { name: messages.exportTitle });
+    const downloadPromise = page.waitForEvent('download');
+    await dialog
+      .getByRole('button', { name: messages.exportDownload, exact: true })
       .press('Enter');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe(
@@ -1619,11 +1638,12 @@ test('reveals the persona and downloads a localized Summary card', async ({
         'BDOQ',
         'Test Model 3',
         'npx @kearakha/agents-wrapped',
-        messages.devAgeDisclaimer,
       ]),
     );
     expect(exported).not.toContain('Test Model 4');
     expect(exported).not.toContain('Synthetic private project');
+    expect(exported).not.toContain(messages.devAgeDisclaimer);
+    await dialog.getByRole('button', { name: messages.exportClose }).click();
     if (messages === en)
       await page.getByRole('button', { name: en.switchLanguage }).tap();
   }
@@ -1855,9 +1875,13 @@ test('selects and downloads a model trading card in both languages', async ({
     /Sonnet.*Tokens.*1,640/,
   );
   await page.getByRole('button', { name: en.switchLanguage }).tap();
+  await page.getByRole('button', { name: id.exportTitle, exact: true }).tap();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: id.cardsDownload }).tap(),
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: id.exportDownload, exact: true })
+      .tap(),
   ]);
   expect(download.suggestedFilename()).toBe(
     'agents-wrapped-2026-claude-card-claude-2.png',

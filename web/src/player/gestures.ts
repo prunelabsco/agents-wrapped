@@ -17,6 +17,7 @@ export function bindGestures(
     hold: (held: boolean) => void;
     togglePause: () => void;
   },
+  hitArea = stage,
 ) {
   const doc = stage.ownerDocument;
   const win = doc.defaultView;
@@ -34,7 +35,7 @@ export function bindGestures(
     controls.hold(false);
   };
 
-  stage.addEventListener(
+  hitArea.addEventListener(
     'pointerdown',
     (event) => {
       const zone = getZone(event.target);
@@ -58,7 +59,7 @@ export function bindGestures(
     options,
   );
 
-  stage.addEventListener(
+  hitArea.addEventListener(
     'pointermove',
     (event) => {
       if (press?.id !== event.pointerId) return;
@@ -77,7 +78,7 @@ export function bindGestures(
     'pointercancel',
     'lostpointercapture',
   ] as const) {
-    stage.addEventListener(
+    hitArea.addEventListener(
       type,
       (event) => {
         if (press?.id !== event.pointerId) return;
@@ -88,7 +89,7 @@ export function bindGestures(
     );
   }
 
-  stage.addEventListener(
+  hitArea.addEventListener(
     'click',
     (event) => {
       const zone = getZone(event.target);
@@ -112,7 +113,7 @@ export function bindGestures(
         target !== doc.body &&
         target !== stage &&
         !choice &&
-        !(zone && stage.contains(zone))
+        !(zone && hitArea.contains(zone))
       )
         return;
       if (

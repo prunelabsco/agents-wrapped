@@ -49,13 +49,11 @@ test('filters an agent, resets to its cover and opens the combined story from th
   await page.goto('/?demo=multi&lang=id');
   const canvas = page.getByRole('img');
   const stage = page.getByRole('group', { name: id.title, exact: true });
-  const filter = page.getByRole('combobox', {
-    name: id.agentFilter,
-    exact: true,
-  });
+  const filter = page.getByRole('button', { name: new RegExp(id.agentFilter) });
   await expect(canvas).toHaveAccessibleName(/Claude Code.*Codex.*Gemini CLI/);
   await stage.press('ArrowRight');
-  await filter.selectOption('gemini');
+  await filter.click();
+  await page.getByRole('button', { name: id.gemini, exact: true }).click();
   await expect(canvas).toHaveAccessibleName('Agents Wrapped. 2026. Gemini CLI');
   await expect(page.getByRole('main')).toHaveCSS('--palette-glow', '#3d7bff');
   const next = page.getByRole('button', { name: id.nextSlide });
@@ -66,8 +64,8 @@ test('filters an agent, resets to its cover and opens the combined story from th
     );
   }
   await expect(canvas).toHaveAccessibleName(/^Rekap.*Gemini CLI/);
-  const ending = page.getByRole('combobox', { name: id.agentWrapped });
-  await ending.selectOption('combined');
+  await filter.click();
+  await page.getByRole('button', { name: id.allAgents, exact: true }).click();
   await expect(canvas).toHaveAccessibleName(/Claude Code.*Codex.*Gemini CLI/);
 });
 

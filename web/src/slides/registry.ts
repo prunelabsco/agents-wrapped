@@ -50,6 +50,8 @@ export interface SlideProps {
   locale: Language;
   pointer?: { x: number; y: number };
   selectedChoice?: number | null;
+  revealTime?: number;
+  showQuizResult?: boolean;
   t: (key: keyof Messages) => string;
 }
 

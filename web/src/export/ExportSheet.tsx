@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import styles from '../app/App.module.css';
 import type { SlideProps } from '../slides/registry';
 import { downloadBlob, exportFilename } from './filename';
@@ -17,24 +17,100 @@ const presetKeys = {
   card: 'exportCard',
 } as const;
 
+export function ViewerSelect({
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+  compactLabel,
+}: {
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  compactLabel?: string;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  const selected = options.find((option) => option.value === value);
+
+  function close() {
+    if (menu.current) menu.current.open = false;
+  }
+
+  return (
+    <details
+      ref={menu}
+      className={styles.viewerSelect}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !menu.current?.open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        trigger.current?.focus();
+      }}
+    >
+      <summary
+        ref={trigger}
+        className={styles.viewerButton}
+        role="button"
+        aria-label={`${label}: ${selected?.label ?? ''}`}
+        aria-disabled={disabled}
+        onClick={(event) => {
+          if (disabled) event.preventDefault();
+        }}
+      >
+        {compactLabel ?? selected?.label}
+      </summary>
+      <div className={styles.selectOptions} role="group" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={styles.viewerButton}
+            aria-pressed={option.value === value}
+            disabled={disabled}
+            onClick={() => {
+              trigger.current?.focus();
+              close();
+              onChange(option.value);
+            }}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function ExportSheet({
   slide,
   current,
   hasSound,
+  onHideProjectsToggle,
   onClose,
 }: {
   slide: string;
   current: SlideProps;
   hasSound: boolean;
+  onHideProjectsToggle: () => void;
   onClose: () => void;
 }) {
   const { t } = current;
   const dialog = useRef<HTMLDialogElement>(null);
   const job = useRef<AbortController>(null);
   const [preset, setPreset] = useState<Preset>(
-    slide === 'trading-cards' ? 'card' : 'story',
+    slide === 'trading-cards' || slide === 'summary' ? 'card' : 'story',
   );
-  const [hideProjects, setHideProjects] = useState(current.data.hideProjects);
+  const { hideProjects } = current.data;
+  const helpId = useId();
+  const [helpOpen, setHelpOpen] = useState(false);
   const [sound, setSound] = useState(hasSound);
   const [previews, setPreviews] = useState<string[]>([]);
   const [previewError, setPreviewError] = useState(false);
@@ -141,10 +217,20 @@ export function ExportSheet({
   const percent = new Intl.NumberFormat(current.locale, {
     style: 'percent',
   }).format(progress);
+  const etaUnit = remaining !== null && remaining >= 60 ? 'minute' : 'second';
   const eta =
     remaining === null
       ? ''
-      : t('exportEta').replace('{seconds}', String(remaining));
+      : t('exportEta').replace(
+          '{time}',
+          new Intl.NumberFormat(current.locale, {
+            style: 'unit',
+            unit: etaUnit,
+            unitDisplay: 'long',
+          }).format(
+            etaUnit === 'minute' ? Math.ceil(remaining / 60) : remaining,
+          ),
+        );
   return (
     <dialog
       ref={dialog}
@@ -158,35 +244,55 @@ export function ExportSheet({
           {t('exportClose')}
         </button>
       </div>
-      <label className={styles.exportField}>
-        {t('exportPreset')}
-        <select
+      <div className={styles.exportField}>
+        <span>{t('exportPreset')}</span>
+        <ViewerSelect
+          label={t('exportPreset')}
           value={preset}
           disabled={busy}
-          onChange={(event) => {
-            const value = presets.find(
-              (entry) => entry === event.currentTarget.value,
-            );
-            if (value) setPreset(value);
+          options={presets.map((value) => ({
+            value,
+            label: t(presetKeys[value]),
+          }))}
+          onChange={(value) => {
+            const next = presets.find((entry) => entry === value);
+            if (next) setPreset(next);
           }}
-        >
-          {presets.map((entry) => (
-            <option key={entry} value={entry}>
-              {t(presetKeys[entry])}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
       <div className={styles.exportToggles}>
-        <label className={styles.exportCheck}>
-          <input
-            type="checkbox"
-            checked={hideProjects}
-            disabled={busy}
-            onChange={() => setHideProjects(!hideProjects)}
-          />
-          {t('hideProjects')}
-        </label>
+        <div className={styles.aliasCheck}>
+          <label className={styles.exportCheck}>
+            <input
+              type="checkbox"
+              checked={hideProjects}
+              disabled={busy}
+              onChange={onHideProjectsToggle}
+            />
+            {t('hideProjects')}
+          </label>
+          <div className={styles.help} data-open={helpOpen}>
+            <button
+              type="button"
+              className={styles.viewerButton}
+              aria-label={t('projectAliasHelpLabel')}
+              aria-describedby={helpId}
+              aria-expanded={helpOpen}
+              onClick={() => setHelpOpen(!helpOpen)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || !helpOpen) return;
+                event.preventDefault();
+                event.stopPropagation();
+                setHelpOpen(false);
+              }}
+            >
+              ?
+            </button>
+            <span id={helpId} role="tooltip">
+              {t('projectAliasHelp')}
+            </span>
+          </div>
+        </div>
         <label className={styles.exportCheck}>
           <input
             type="checkbox"

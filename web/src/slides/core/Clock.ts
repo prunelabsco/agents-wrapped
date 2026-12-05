@@ -45,13 +45,20 @@ export const clockSlide: SlideDef = {
     if (!counts || !peak) return;
 
     const cx = stageWidth / 2;
-    const cy = 948;
+    const cy = 990;
     const growth = countUp(1, time, { reducedMotion });
+    context.fillStyle = palette.colors[0];
+    context.strokeStyle = palette.colors[2];
+    context.lineWidth = 3;
+    context.beginPath();
+    context.roundRect(58, 420, stageWidth - 116, 1170, 36);
+    context.fill();
+    context.stroke();
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = palette.colors[4];
     context.font = '850 90px "Archivo Variable"';
-    context.fillText(props.t('clockTitle'), cx, 515, 920);
+    context.fillText(props.t('clockTitle'), cx, 500, 920);
 
     const hourLabel = new Intl.NumberFormat(props.locale, {
       minimumIntegerDigits: 2,
@@ -60,9 +67,9 @@ export const clockSlide: SlideDef = {
       const angle = (hour / 24) * Math.PI * 2 - Math.PI / 2;
       const x = Math.cos(angle);
       const y = Math.sin(angle);
-      const length = (count / peak) * 194 * growth;
+      const length = (count / peak) * 174 * growth;
       context.strokeStyle = palette.colors[3];
-      context.lineWidth = 3;
+      context.lineWidth = hour % 6 === 0 ? 7 : 4;
       context.beginPath();
       context.moveTo(cx + x * 148, cy + y * 148);
       context.lineTo(cx + x * 166, cy + y * 166);
@@ -80,7 +87,7 @@ export const clockSlide: SlideDef = {
       if (hour % 6 === 0) {
         context.fillStyle = palette.colors[4];
         context.font = '650 39px "JetBrains Mono Variable"';
-        context.fillText(hourLabel.format(hour), cx + x * 419, cy + y * 419);
+        context.fillText(hourLabel.format(hour), cx + x * 389, cy + y * 389);
       }
     }
 

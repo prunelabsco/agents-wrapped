@@ -1,5 +1,6 @@
 import { formatSlideStatus } from '../../player/StatusLine';
 import { stageHeight, stageWidth } from '../../stage/renderer';
+import { drawStat } from '../../stage/scene/number';
 import { wrapText } from '../../stage/scene/text';
 import type { SlideDef, SlideProps, ViewData } from '../registry';
 
@@ -44,6 +45,10 @@ function hourLabel(hour: number, locale: SlideProps['locale']) {
 }
 
 function result(props: SlideProps, peak: number) {
+  if (props.showQuizResult)
+    return props
+      .t('quizResult')
+      .replace('{hour}', hourLabel(peak, props.locale));
   if (props.selectedChoice == null) return '';
   const key = props.selectedChoice === peak ? 'quizCorrect' : 'quizIncorrect';
   return props.t(key).replace('{hour}', hourLabel(peak, props.locale));
@@ -62,9 +67,18 @@ export const quizSlide: SlideDef = {
     return (quiz && result(props, quiz.peak)) || props.t('quizQuestion');
   },
   status: (props) => formatSlideStatus(props, props.t('quizStatus')),
-  draw: ({ context, palette }, _time, props) => {
+  draw: (scene, time, props) => {
+    const { context, palette, reducedMotion } = scene;
     const quiz = quizHours(props.data);
     if (!quiz) return;
+    if (props.showQuizResult) {
+      drawStat(
+        scene,
+        hourLabel(quiz.peak, props.locale),
+        props.t('quizResultTitle'),
+      );
+      return;
+    }
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.font = '850 87px "Archivo Variable"';
@@ -94,11 +108,19 @@ export const quizSlide: SlideDef = {
     });
     const feedback = result(props, quiz.peak);
     if (!feedback) return;
+    const reveal = reducedMotion
+      ? 1
+      : Math.min(1, Math.max(0, (props.revealTime ?? time) / 320));
+    const eased = 1 - (1 - reveal) ** 3;
+    context.save();
+    context.globalAlpha *= eased;
+    context.translate(0, (1 - eased) * 22);
     context.font = '700 55px "Archivo Variable"';
     context.fillStyle = palette.colors[4];
     wrapText(context, feedback, width).forEach((line, index) => {
       context.fillText(line, stageWidth / 2, 1410 + index * 66, width);
     });
+    context.restore();
   },
   Overlay: (props) => {
     const quiz = quizHours(props.data);

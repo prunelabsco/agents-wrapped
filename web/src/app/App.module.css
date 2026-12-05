@@ -11,7 +11,7 @@
 
 .stage {
   position: relative;
-  width: min(100vw, 56.25dvh);
+  width: 100%;
   aspect-ratio: 9 / 16;
 }
 
@@ -41,20 +41,31 @@
   cursor: default;
 }
 
-.viewerControls {
-  position: absolute;
-  inset-block-start: 8%;
-  inset-inline-end: 4%;
-  inset-inline-start: 4%;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 4px;
-  pointer-events: none;
+.playerShell {
+  position: relative;
+  width: min(100vw, calc((100dvh - 92px) * 0.5625));
+  min-width: min(100vw, 320px);
+  display: grid;
+  justify-items: stretch;
 }
 
-.viewerButton,
-.speedControl {
+.viewerControls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 4px;
+}
+
+.viewerButton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
@@ -63,40 +74,17 @@
     600 0.75rem 'JetBrains Mono Variable',
     ui-monospace,
     monospace;
-  pointer-events: auto;
-}
-
-.viewerButton {
-  min-block-size: 44px;
-  padding-inline: 12px;
   cursor: pointer;
 }
 
-.viewerControls > .viewerButton {
-  min-inline-size: 44px;
-  padding-inline: 4px;
-  overflow-wrap: anywhere;
-}
-
-.speedControl {
-  display: flex;
-}
-
-.speedOption {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.viewerButton[aria-pressed='true'],
-.speedOption:has(:checked) {
+.viewerButton[aria-pressed='true'] {
   background: var(--ink);
   color: var(--bg);
-  font-weight: 700;
+}
+
+.viewerButton:disabled {
+  opacity: 0.42;
+  cursor: default;
 }
 
 .viewerButton:focus-visible {
@@ -104,9 +92,62 @@
   outline-offset: 2px;
 }
 
-.speedOption:has(:focus-visible) {
-  outline: 2px solid currentColor;
-  outline-offset: -4px;
+.previous,
+.next {
+  position: absolute;
+  inset-block-start: 45%;
+  font-size: 1.5rem;
+}
+
+.previous {
+  inset-inline-end: calc(100% + 12px);
+}
+
+.next {
+  inset-inline-start: calc(100% + 12px);
+}
+
+.demoLabel {
+  justify-self: center;
+  color: var(--ink);
+  font:
+    500 0.7rem 'JetBrains Mono Variable',
+    ui-monospace,
+    monospace;
+  padding-block: 4px;
+}
+
+@media (max-width: 470px) {
+  .playerShell {
+    width: min(100vw, calc((100dvh - 110px) * 0.5625));
+  }
+
+  .previous,
+  .next {
+    inset-block-start: auto;
+    inset-block-end: 0;
+  }
+
+  .previous {
+    inset-inline-end: auto;
+    inset-inline-start: 4px;
+  }
+
+  .next {
+    inset-inline-start: auto;
+    inset-inline-end: 4px;
+  }
+
+  .playerShell::after {
+    content: '';
+    min-block-size: 44px;
+    grid-area: 3 / 1;
+  }
+
+  .demoLabel {
+    grid-area: 3 / 1;
+    align-self: center;
+  }
 }
 
 .stage:focus-visible,
@@ -155,25 +196,6 @@
   outline-offset: 3px;
 }
 
-.summaryDownload {
-  position: absolute;
-  inset-inline: 4%;
-  inset-block-start: 84%;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  pointer-events: none;
-}
-
-.summaryDownload [role='alert'] {
-  color: var(--ink);
-  background: var(--bg);
-  text-align: center;
-  font:
-    500 0.75rem 'Archivo Variable',
-    sans-serif;
-}
-
 :global(.month-choices) {
   position: absolute;
   inset: 31.77% 9.26% auto;
@@ -207,16 +229,6 @@
 :global(.card-choices) button {
   min-inline-size: 40px;
   padding-inline: 6px;
-}
-
-.cardDownload {
-  position: absolute;
-  inset-inline-end: 17%;
-  inset-block-start: 75.3%;
-}
-
-.viewerControls {
-  flex-wrap: wrap;
 }
 
 .soundError {
@@ -289,15 +301,101 @@
   margin-block: 12px;
 }
 
-.exportField select {
-  width: 100%;
-  min-height: 44px;
-  padding-inline: 8px;
-  color: var(--ink);
+.viewerSelect {
+  position: relative;
+}
+
+.viewerSelect > summary {
+  list-style: none;
+}
+
+.viewerSelect > summary::-webkit-details-marker {
+  display: none;
+}
+
+.viewerSelect > summary::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.selectOptions {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + 4px);
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  min-inline-size: max-content;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--bg);
+}
+
+.selectOptions .viewerButton {
+  justify-content: flex-start;
+}
+
+.selectOptions .viewerButton:not([aria-pressed='true']):hover {
+  border-color: var(--ink);
+}
+
+.exportField .viewerSelect > summary {
+  display: flex;
+  justify-content: space-between;
+}
+
+.exportField .selectOptions {
+  inset-inline: 0;
+  inset-block: calc(100% + 4px) auto;
+}
+
+.aliasCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.help {
+  position: relative;
+}
+
+.help > span {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  width: 13rem;
+  max-width: calc(100vw - 68px);
+  padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  font: inherit;
+  background: var(--bg);
+  color: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.aliasCheck:hover .help > span {
+  opacity: 1;
+  transition-delay: 650ms;
+}
+
+.help:focus-within > span,
+.help[data-open='true'] > span {
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help > span {
+    transition-duration: 0s;
+  }
 }
 
 .exportToggles {
@@ -334,6 +432,7 @@
   object-fit: contain;
 }
 
+.exportPreviews img:only-child,
 .exportPreviews p {
   align-self: center;
   grid-column: 1 / -1;
@@ -361,16 +460,4 @@
     ui-monospace,
     monospace;
   cursor: pointer;
-}
-
-.viewerControls select {
-  max-inline-size: 120px;
-  min-block-size: 44px;
-}
-
-.summaryDownload {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
 }
