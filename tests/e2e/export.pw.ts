@@ -310,7 +310,29 @@ test('keeps only Story highlights and skips a private first prompt', async ({
           ?.slide.id,
       };
     });
-    return timelines;
+    const promptDurations = [
+      'Hi',
+      'Read this synthetic prompt. '.repeat(10),
+    ].map((text) => {
+      const request = {
+        preset: 'story',
+        data: {
+          ...data,
+          speed: 1,
+          stats: {
+            ...data.stats,
+            firstPrompt: { ...data.stats.firstPrompt, text },
+          },
+        },
+        locale: 'en',
+        activeSlide: 'first-prompt',
+        sound: true,
+        reducedMotion: false,
+      };
+      const { scenes } = makeTimeline(request);
+      return (scenes[2]?.start ?? 0) - (scenes[1]?.start ?? 0);
+    });
+    return { timelines, promptDurations };
   }, '/src/export/frames.ts');
   const highlights = [
     'cover',
@@ -324,14 +346,18 @@ test('keeps only Story highlights and skips a private first prompt', async ({
     'lineup',
     'summary',
   ];
-  expect(result[0]?.slides).toEqual(highlights);
-  expect(result[1]?.slides).toEqual(
+  expect(result.timelines[0]?.slides).toEqual(highlights);
+  expect(result.timelines[1]?.slides).toEqual(
     highlights.filter((slide) => slide !== 'first-prompt'),
   );
-  for (const timeline of result) {
+  for (const timeline of result.timelines) {
     expect(timeline.duration).toBeLessThanOrEqual(60_000);
     expect(timeline.singleSlide).toBe('first-prompt');
   }
+  expect(result.promptDurations[0]).toBeGreaterThanOrEqual(2500);
+  expect(result.promptDurations[0]).toBeLessThan(3000);
+  expect(result.promptDurations[1]).toBeGreaterThan(5500);
+  expect(result.promptDurations[1]).toBeLessThanOrEqual(6000);
 });
 
 test('uses the localized ExportSheet, cancels a job, and downloads a private card', async ({
@@ -401,7 +427,7 @@ test('exports and plays a 60-second Story MP4 under 20 MB', async ({
         response.json(),
       );
       const data = exportData(
-        { recap, stats: recap.combined, hideProjects: false, speed: 1 },
+        { recap, stats: recap.combined, hideProjects: false, speed: 0.75 },
         false,
         'en',
       );

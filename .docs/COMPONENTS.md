@@ -162,7 +162,7 @@ Prinsip: user tidak perlu paham format video. Pilih preset, tunggu sebentar, fil
 
 | Preset | Output | Catatan |
 |---|---|---|
-| Story (default) | MP4 H.264 + AAC, 1080x1920, 30 fps, maksimal 60 detik | Pilihan highlight yang tersedia, diakhiri Summary. Prompt awal dilewati saat nama project disembunyikan. |
+| Story (default) | MP4 H.264 + AAC, 1080x1920, 30 fps, maksimal 60 detik | Pilihan highlight yang tersedia, diakhiri Summary. Durasi prompt awal sekitar 2,5–6 detik pada 1× sesuai panjang teks. Scene ini dilewati saat nama project disembunyikan. |
 | Satu slide | MP4 sama, hanya slide aktif | Untuk share satu momen |
 | Klip GIF | GIF 540x960, 12 fps, maks 6 detik | Tanpa suara, ukuran kecil |
 | Kartu | PNG 1080x1920 | Summary atau satu Trading Card |

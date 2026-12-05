@@ -100,8 +100,15 @@ export function makeTimeline(request: ExportRequest) {
         : active
           ? [active]
           : [];
-  const totalSlideTime = selected.reduce(
-    (sum, slide) => sum + slide.duration,
+  const scenesWithDurations = selected.map((slide) => {
+    if (request.preset !== 'story' || slide.id !== 'first-prompt')
+      return { slide, duration: slide.duration };
+    const prompt = request.data.stats?.firstPrompt?.text.trim() ?? '';
+    const length = [...prompt.replace(/\s+/gu, ' ')].length;
+    return { slide, duration: Math.min(6000, 2500 + 16 * length) };
+  });
+  const totalSlideTime = scenesWithDurations.reduce(
+    (sum, scene) => sum + scene.duration,
     0,
   );
   const speed =
@@ -109,14 +116,17 @@ export function makeTimeline(request: ExportRequest) {
       ? Math.max(request.data.speed, totalSlideTime / storyDurationLimit)
       : request.data.speed;
   let duration = 0;
-  const scenes = selected.map((slide, index) => {
-    const start = duration;
-    duration +=
-      request.preset === 'gif'
-        ? Math.min(6000, slide.duration / speed)
-        : slide.duration / speed;
-    return { slide, start, index };
-  });
+  const scenes = scenesWithDurations.map(
+    ({ slide, duration: sceneTime }, index) => {
+      const start = duration;
+      const sceneDuration = sceneTime / speed;
+      duration +=
+        request.preset === 'gif'
+          ? Math.min(6000, sceneDuration)
+          : sceneDuration;
+      return { slide, start, index };
+    },
+  );
   return { scenes, duration, speed };
 }
 
