@@ -28,13 +28,18 @@ export interface ExportRequest {
   sound: boolean;
 }
 
-export function exportData(data: ViewData, hideProjects: boolean): ViewData {
+export function exportData(
+  data: ViewData,
+  hideProjects: boolean,
+  locale: Language,
+): ViewData {
   if (!hideProjects || !data.stats) return { ...data, hideProjects };
+  const messages = locale === 'id' ? id : en;
   const anonymize = (stats: NonNullable<ViewData['stats']>) => ({
     ...stats,
     firstPrompt: stats.firstPrompt && {
       ...stats.firstPrompt,
-      text: '•••',
+      text: messages.firstPromptHidden,
     },
     projects: stats.projects.map((row, index) => ({
       ...row,

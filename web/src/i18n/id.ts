@@ -8,6 +8,7 @@ export const id = {
   introStatus: 'Pembuka',
   introTitle: 'Yuk kita\nputar ulang.',
   firstPromptStatus: 'Prompt awal',
+  firstPromptHidden: 'Prompt disembunyikan untuk privasi',
   daysStatus: 'Hari aktif',
   quizStatus: 'Kuis',
   quizQuestion: 'Jam berapa kamu paling aktif?',

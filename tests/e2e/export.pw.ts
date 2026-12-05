@@ -139,6 +139,7 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
       const data = exportData(
         { recap, stats: recap.combined, hideProjects: false, speed: 1.5 },
         true,
+        'en',
       );
       const request = {
         preset: 'gif',
@@ -161,6 +162,12 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
       const frames = createExportFrames(canvas, request);
       frames.draw(2200);
       frames.dispose();
+      const promptFrames = createExportFrames(canvas, {
+        ...request,
+        activeSlide: 'first-prompt',
+      });
+      promptFrames.draw(0);
+      promptFrames.dispose();
       const GIF = await renderExport(request, opts);
       const offscreen = window.OffscreenCanvas;
       let PNG: Blob;
@@ -197,15 +204,16 @@ test('encodes GIF and PNG presets and aliases private fields before rendering', 
   expect(result.alias).toBe('project-01');
   expect(result.labels).toContain('project-01');
   expect(result.labels).not.toContain('Atlas');
-  expect(result.privatePrompt).toBe('•••');
+  expect(result.privatePrompt).toBe('Prompt hidden for privacy');
+  expect(result.labels).toContain('Prompt hidden for privacy');
   expect(result.containsSourceProject).toBe(false);
 });
 
-test('starts the exported Story quiz at the peak-hour result', async ({
+test('animates the exported Story quiz at the peak-hour result', async ({
   page,
 }) => {
   await page.goto('/?demo=multi&lang=id');
-  const labels = await page.evaluate(async (source) => {
+  const result = await page.evaluate(async (source) => {
     const { createExportFrames, makeTimeline } = await import(source);
     const recap = await fetch('/api/demo?agents=all').then((response) =>
       response.json(),
@@ -215,7 +223,7 @@ test('starts the exported Story quiz at the peak-hour result', async ({
       data: { recap, stats: recap.combined, hideProjects: false, speed: 1 },
       locale: 'id',
       activeSlide: 'cover',
-      reducedMotion: true,
+      reducedMotion: false,
       sound: false,
     };
     const scene = makeTimeline(request).scenes.find(
@@ -225,22 +233,49 @@ test('starts the exported Story quiz at the peak-hour result', async ({
     const context = canvas.getContext('2d');
     if (!scene || !context) throw new Error('Missing quiz scene or canvas');
     const drawn: string[] = [];
+    let opacity = -1;
     const fill = context.fillText.bind(context);
     context.fillText = (label, x, y, width) => {
       drawn.push(label);
+      if (label === 'Jam paling aktif') opacity = context.globalAlpha;
       fill(label, x, y, width);
     };
     const frames = createExportFrames(canvas, request);
     try {
       frames.draw(scene.start);
-      return drawn;
+      const startingOpacity = opacity;
+      frames.draw(scene.start + 160);
+      const enteringOpacity = opacity;
+      frames.draw(scene.start + 550);
+      const settledOpacity = opacity;
+      const reduced = createExportFrames(canvas, {
+        ...request,
+        reducedMotion: true,
+      });
+      try {
+        reduced.draw(scene.start);
+        return {
+          drawn,
+          startingOpacity,
+          enteringOpacity,
+          settledOpacity,
+          reducedOpacity: opacity,
+        };
+      } finally {
+        reduced.dispose();
+      }
     } finally {
       frames.dispose();
     }
   }, '/src/export/frames.ts');
-  expect(labels).toContain('Jam paling aktif');
-  expect(labels).toContain('20.00');
-  expect(labels).not.toContain('Jam berapa kamu paling aktif?');
+  expect(result.drawn).toContain('Jam paling aktif');
+  expect(result.drawn).toContain('20.00');
+  expect(result.drawn).not.toContain('Jam berapa kamu paling aktif?');
+  expect(result.startingOpacity).toBe(0);
+  expect(result.enteringOpacity).toBeGreaterThan(0);
+  expect(result.enteringOpacity).toBeLessThan(1);
+  expect(result.settledOpacity).toBe(1);
+  expect(result.reducedOpacity).toBe(1);
 });
 
 test('uses the localized ExportSheet, cancels a job, and downloads a private card', async ({
@@ -312,6 +347,7 @@ test('exports and plays a 60-second Story MP4 under 20 MB', async ({
       const data = exportData(
         { recap, stats: recap.combined, hideProjects: false, speed: 1 },
         true,
+        'en',
       );
       const started = performance.now();
       const blob: Blob = await renderExport(

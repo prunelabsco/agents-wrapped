@@ -1,3 +1,4 @@
+import { stagger } from '../../fx/stagger';
 import { formatSlideStatus } from '../../player/StatusLine';
 import { stageHeight, stageWidth } from '../../stage/renderer';
 import { drawStat } from '../../stage/scene/number';
@@ -72,11 +73,16 @@ export const quizSlide: SlideDef = {
     const quiz = quizHours(props.data);
     if (!quiz) return;
     if (props.showQuizResult) {
+      const entrance = stagger(0, time, { duration: 520, reducedMotion });
+      context.save();
+      context.globalAlpha *= entrance;
+      context.translate(0, (1 - entrance) * 32);
       drawStat(
         scene,
         hourLabel(quiz.peak, props.locale),
         props.t('quizResultTitle'),
       );
+      context.restore();
       return;
     }
     const entrance = reducedMotion ? 1 : 1 - (1 - Math.min(1, time / 420)) ** 3;

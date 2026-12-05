@@ -126,7 +126,7 @@ export function ExportSheet({
   function request(): ExportRequest {
     return {
       preset,
-      data: exportData(current.data, hideProjects),
+      data: exportData(current.data, hideProjects, current.locale),
       locale: current.locale,
       activeSlide: slide,
       selectedChoice: current.selectedChoice,

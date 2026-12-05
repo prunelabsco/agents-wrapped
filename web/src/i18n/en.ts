@@ -6,6 +6,7 @@ export const en = {
   introStatus: 'Intro',
   introTitle: 'Let’s rewind.',
   firstPromptStatus: 'First prompt',
+  firstPromptHidden: 'Prompt hidden for privacy',
   daysStatus: 'Active days',
   quizStatus: 'Quiz',
   quizQuestion: 'When were you most active?',
