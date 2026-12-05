@@ -34,10 +34,15 @@ export function drawStat(
       (detailLines.length
         ? detailsY + (detailLines.length - 1) * 56
         : lastLabelY) + 68;
+    context.save();
     context.fillStyle = palette.colors[0];
+    context.strokeStyle = palette.colors[2];
+    context.lineWidth = 3;
     context.beginPath();
     context.roundRect(58, top, stageWidth - 116, bottom - top, 36);
     context.fill();
+    context.stroke();
+    context.restore();
   }
 
   context.fillStyle = palette.text;
