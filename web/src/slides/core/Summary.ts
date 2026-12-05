@@ -4,7 +4,32 @@ import { formatSlideStatus } from '../../player/StatusLine';
 import { stageWidth } from '../../stage/renderer';
 import { describeRows, type StatRow } from '../../stage/scene/list';
 import { wrapText } from '../../stage/scene/text';
-import type { SlideDef, SlideProps } from '../registry';
+import type { SceneCtx, SlideDef, SlideProps } from '../registry';
+
+function drawBuddy(
+  context: SceneCtx['context'],
+  right: number,
+  centerY: number,
+) {
+  const x = right - 68;
+  const y = centerY - 36;
+
+  context.fillStyle = '#f1ebe2';
+  context.beginPath();
+  context.roundRect(x + 4, y, 60, 60, 13);
+  context.fill();
+
+  context.fillStyle = '#1e1c1a';
+  context.beginPath();
+  context.roundRect(x + 28, y + 16, 4, 15, 1.5);
+  context.roundRect(x + 42, y + 16, 4, 15, 1.5);
+  context.fill();
+
+  context.fillStyle = '#d97757';
+  context.beginPath();
+  context.roundRect(x, y + 68, 68, 4, 2);
+  context.fill();
+}
 
 function summaryData(props: SlideProps) {
   const { data, locale, t } = props;
@@ -235,6 +260,8 @@ export const summarySlide: SlideDef = {
     context.font = '550 31px "JetBrains Mono Variable"';
     context.fillText('npx @prunelabsco/agents-wrapped', left, 1492, width - 70);
     context.fillStyle = palette.text;
-    context.fillText(props.t('summaryPresentedBy'), left, 1546, width - 70);
+    const creditY = 1546;
+    context.fillText(props.t('summaryPresentedBy'), left, creditY, width - 70);
+    drawBuddy(context, right, creditY);
   },
 };
