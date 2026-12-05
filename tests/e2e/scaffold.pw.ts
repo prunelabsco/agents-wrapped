@@ -1545,7 +1545,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     valueUsd: undefined,
     topPercent: undefined,
     places: [],
-    persona: { code: 'BDOQ' },
+    persona: { code: 'EDLQ' },
     devAge,
   };
   await page.route('**/api/data?t=persona', (route) =>
@@ -1577,15 +1577,15 @@ test('reveals the persona and downloads a localized Summary card', async ({
   ).toHaveCount(0);
   await stage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(
-    /Your coding persona\. BDOQ\. The Night Launch Lead.*delegated tasks/,
+    /Your coding persona\. EDLQ\. The Daylight Navigator.*E · Explorer.*D · Delegator.*L · Lark.*Q · Quick/,
   );
   await page.getByRole('button', { name: en.switchLanguage }).tap();
   await expect(canvas).toHaveAccessibleName(
-    /Persona ngodingmu\. BDOQ\. Kapten Rilis Malam.*mendelegasikan tugas/,
+    /Persona ngodingmu\. EDLQ\. Pemandu Siang.*E · Explorer.*D · Delegator.*L · Lark.*Q · Quick/,
   );
   await page.getByRole('button', { name: id.switchLanguage }).tap();
   await expect
-    .poll(() => calls.evaluate(({ liveText }) => liveText.has('BDOQ')))
+    .poll(() => calls.evaluate(({ liveText }) => liveText.has('EDLQ')))
     .toBe(true);
   await stage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(
@@ -1629,7 +1629,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(name).not.toContain('Synthetic private project');
     expect(name).toContain(`${messages.devAgeTitle}: 95`);
     expect(name).not.toContain(messages.devAgeDisclaimer);
-    expect(name).toContain(messages.personaDelegate);
+    expect(name).toContain(messages.personaDelegateShort);
     expect(name).toContain(messages.summaryPresentedBy);
     await expect(
       page.getByRole('button', { name: messages.nextSlide }),
@@ -1662,7 +1662,16 @@ test('reveals the persona and downloads a localized Summary card', async ({
     expect(exported).toEqual(
       expect.arrayContaining([
         heading,
-        'BDOQ',
+        'EDLQ',
+        messages.personaDayNavigator,
+        'E · Explorer',
+        messages.personaExploreShort,
+        'D · Delegator',
+        messages.personaDelegateShort,
+        'L · Lark',
+        messages.personaDayShort,
+        'Q · Quick',
+        messages.personaQuickShort,
         'Test Model 3',
         'review-3',
         messages === en ? '15,321' : '15.321',

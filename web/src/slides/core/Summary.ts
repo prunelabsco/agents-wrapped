@@ -1,5 +1,5 @@
 import { personaNameKey } from '../../../../src/core/heuristics/persona-names';
-import { describePersona } from './Persona';
+import { personaTraits } from './Persona';
 import { formatSlideStatus } from '../../player/StatusLine';
 import { stageWidth } from '../../stage/renderer';
 import { describeRows, type StatRow } from '../../stage/scene/list';
@@ -70,10 +70,8 @@ function summaryData(props: SlideProps) {
     metrics,
     rankings,
     profile,
-    personaDetails:
-      code && personaName
-        ? `${t(personaName)}. ${describePersona(code, props)}`
-        : '',
+    personaName: personaName ? t(personaName) : '',
+    traits: code ? personaTraits(code, t, true) : [],
   };
 }
 
@@ -98,7 +96,7 @@ export const summarySlide: SlideDef = {
     ),
   status: (props) => formatSlideStatus(props, props.t('summaryStatus')),
   a11y: (props) => {
-    const { year, agents, metrics, rankings, profile, personaDetails } =
+    const { year, agents, metrics, rankings, profile, personaName, traits } =
       summaryData(props);
     return [
       props.t('summaryStatus'),
@@ -106,15 +104,22 @@ export const summarySlide: SlideDef = {
       agents,
       ...metrics.map(({ label, value }) => `${label}: ${value}`),
       ...rankings.map(({ title, rows }) => describeRows(title, rows)),
-      ...profile.map(({ label, value }) => `${label}: ${value}`),
-      personaDetails,
+      ...profile.flatMap(({ label, value }, index) => [
+        `${label}: ${value}`,
+        ...(index === 0 && personaName
+          ? [
+              personaName,
+              ...traits.flatMap(({ label, detail }) => [label, detail]),
+            ]
+          : []),
+      ]),
       props.t('summaryPresentedBy'),
     ]
       .filter(Boolean)
       .join('. ');
   },
   draw: ({ context, palette }, _time, props) => {
-    const { year, agents, metrics, rankings, profile, personaDetails } =
+    const { year, agents, metrics, rankings, profile, personaName, traits } =
       summaryData(props);
     const x = 84;
     const width = stageWidth - 2 * x;
@@ -207,15 +212,20 @@ export const summarySlide: SlideDef = {
       context.font = '650 38px "JetBrains Mono Variable"';
       context.fillStyle = palette.text;
       context.fillText(value, right, y, 190);
-      if (index === 0 && personaDetails) {
+      if (index === 0 && personaName) {
         context.textAlign = 'left';
         context.fillStyle = palette.colors[4];
-        context.font = '500 31px "Archivo Variable"';
-        const lines = wrapText(context, personaDetails, width - 70);
-        lines.forEach((line, lineIndex) => {
-          context.fillText(line, left, y + 48 + lineIndex * 36, width - 70);
+        context.font = '750 34px "Archivo Variable"';
+        context.fillText(personaName, left, y + 43, right - left);
+        const traitDetailX = left + 250;
+        traits.forEach(({ label, detail }, traitIndex) => {
+          const traitY = y + 80 + traitIndex * 31;
+          context.font = '650 29px "Archivo Variable"';
+          context.fillText(label, left, traitY, traitDetailX - left - 20);
+          context.font = '500 29px "Archivo Variable"';
+          context.fillText(detail, traitDetailX, traitY, right - traitDetailX);
         });
-        y += 30 + lines.length * 36;
+        y += 42 + traits.length * 31;
       }
       y += 84;
     }
