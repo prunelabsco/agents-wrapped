@@ -9,6 +9,7 @@ import type { SlideDef, SlideProps } from '../registry';
 function summaryData(props: SlideProps) {
   const { data, locale, t } = props;
   const { recap, stats } = data;
+  const agent = recap?.agents.length === 1 ? recap.agents[0]?.agent : undefined;
   const format = new Intl.NumberFormat(locale);
   const metrics: StatRow[] = [];
   if (stats?.activeDays)
@@ -31,17 +32,27 @@ function summaryData(props: SlideProps) {
       maximumFractionDigits: 1,
     });
     metrics.push({
-      label: t('hoursStatus'),
+      label: agent
+        ? t('summaryTimeWith').replace('{agent}', t(agent))
+        : t('summaryTime'),
       value:
         amount < 0.1 ? `< ${duration.format(0.1)}` : duration.format(amount),
     });
   }
-  const models =
-    stats?.models
+  if (stats?.promptsSent !== undefined)
+    metrics.push({
+      label: t('summaryPrompts'),
+      value: format.format(stats.promptsSent),
+    });
+  const topRows = (items: NonNullable<typeof stats>['models']) =>
+    items
       .filter(({ count }) => count > 0)
       .slice(0, 3)
-      .map(({ label, count }) => ({ label, value: format.format(count) })) ??
-    [];
+      .map(({ label, count }) => ({ label, value: format.format(count) }));
+  const rankings = [
+    { title: t('summaryModels'), rows: topRows(stats?.models ?? []) },
+    { title: t('summarySkills'), rows: topRows(stats?.skills ?? []) },
+  ].filter(({ rows }) => rows.length > 0);
   const profile: StatRow[] = [];
   const code = stats?.persona?.code.trim();
   const personaName = code && personaNameKey(code);
@@ -57,7 +68,7 @@ function summaryData(props: SlideProps) {
       recap?.agents.map(({ agent }) => t(agent)) ?? [],
     ),
     metrics,
-    models,
+    rankings,
     profile,
     personaDetails:
       code && personaName
@@ -79,20 +90,22 @@ export const summarySlide: SlideDef = {
       (stats.activeDays ||
         stats.sessions ||
         stats.hours ||
+        stats.promptsSent ||
         stats.persona?.code.trim() ||
         stats.devAge ||
-        stats.models.some(({ count }) => count > 0)),
+        stats.models.some(({ count }) => count > 0) ||
+        stats.skills.some(({ count }) => count > 0)),
     ),
   status: (props) => formatSlideStatus(props, props.t('summaryStatus')),
   a11y: (props) => {
-    const { year, agents, metrics, models, profile, personaDetails } =
+    const { year, agents, metrics, rankings, profile, personaDetails } =
       summaryData(props);
     return [
       props.t('summaryStatus'),
       year,
       agents,
       ...metrics.map(({ label, value }) => `${label}: ${value}`),
-      models.length ? describeRows(props.t('modelTitle'), models) : '',
+      ...rankings.map(({ title, rows }) => describeRows(title, rows)),
       ...profile.map(({ label, value }) => `${label}: ${value}`),
       personaDetails,
       props.t('summaryPresentedBy'),
@@ -101,7 +114,7 @@ export const summarySlide: SlideDef = {
       .join('. ');
   },
   draw: ({ context, palette }, _time, props) => {
-    const { year, agents, metrics, models, profile, personaDetails } =
+    const { year, agents, metrics, rankings, profile, personaDetails } =
       summaryData(props);
     const x = 84;
     const width = stageWidth - 2 * x;
@@ -119,13 +132,13 @@ export const summarySlide: SlideDef = {
     const left = x + 35;
     context.font = '650 36px "JetBrains Mono Variable"';
     context.fillStyle = palette.text;
-    context.fillText(`> ${agents || props.t('title')}`, left, 491, width - 70);
+    context.fillText(`> ${agents || props.t('title')}`, left, 434, width - 70);
     context.font = '900 106px "Archivo Variable"';
     context.fillStyle = palette.colors[4];
     context.fillText(
       `${props.t('summaryStatus')} ${year ?? ''}`,
       left,
-      601,
+      536,
       width - 70,
     );
 
@@ -135,24 +148,43 @@ export const summarySlide: SlideDef = {
       const column = left + columnWidth * index;
       context.font = '850 78px "Archivo Variable"';
       context.fillStyle = palette.text;
-      context.fillText(value, column, 713, columnWidth - 16);
-      context.font = '600 34px "Archivo Variable"';
+      context.fillText(value, column, 650, columnWidth - 16);
+      context.font = '650 30px "Archivo Variable"';
       context.fillStyle = palette.colors[4];
       const lines = wrapText(context, label, columnWidth - 16);
       metricLabelLines = Math.max(metricLabelLines, lines.length);
       lines.forEach((line, lineIndex) => {
-        context.fillText(line, column, 774 + lineIndex * 39, columnWidth - 16);
+        context.fillText(line, column, 711 + lineIndex * 39, columnWidth - 16);
       });
     });
 
-    let y = metrics.length ? 834 + (metricLabelLines - 1) * 39 : 660;
-    if (models.length) {
-      context.font = '650 36px "JetBrains Mono Variable"';
+    let y = metrics.length ? 802 + (metricLabelLines - 1) * 39 : 625;
+    const gutter = 36;
+    const rankingWidth =
+      (right - left - gutter * (rankings.length - 1)) /
+      Math.max(1, rankings.length);
+    rankings.forEach(({ title, rows }, index) => {
+      const column = left + (rankingWidth + gutter) * index;
+      context.textAlign = 'left';
+      context.font = '650 34px "JetBrains Mono Variable"';
       context.fillStyle = palette.text;
-      context.fillText(props.t('modelTitle'), left, y, width - 70);
-      y += 76;
+      context.fillText(title, column, y, rankingWidth);
+      rows.forEach(({ label, value }, rowIndex) => {
+        const rowY = y + 61 + rowIndex * 61;
+        context.textAlign = 'left';
+        context.font = '660 39px "Archivo Variable"';
+        context.fillStyle = palette.colors[4];
+        context.fillText(label, column, rowY, rankingWidth - 124);
+        context.textAlign = 'right';
+        context.font = '650 34px "JetBrains Mono Variable"';
+        context.fillStyle = palette.text;
+        context.fillText(value, column + rankingWidth, rowY, 106);
+      });
+    });
+    if (rankings.length) {
+      y += 84 + 61 * Math.max(...rankings.map(({ rows }) => rows.length));
     }
-    for (const [index, { label, value }] of [...models, ...profile].entries()) {
+    for (const [index, { label, value }] of profile.entries()) {
       context.strokeStyle = palette.colors[1];
       context.beginPath();
       context.moveTo(left, y - 40);
@@ -166,7 +198,7 @@ export const summarySlide: SlideDef = {
       context.font = '650 38px "JetBrains Mono Variable"';
       context.fillStyle = palette.text;
       context.fillText(value, right, y, 190);
-      if (index === models.length && personaDetails) {
+      if (index === 0 && personaDetails) {
         context.textAlign = 'left';
         context.fillStyle = palette.colors[4];
         context.font = '500 31px "Archivo Variable"';

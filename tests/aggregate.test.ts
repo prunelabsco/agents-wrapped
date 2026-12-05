@@ -117,6 +117,9 @@ it('filters by the local leap year, deduplicates events and splits gaps over 30 
   expect(combined.calendar[57]).toBe(2);
   expect(combined.calendar[59]).toBe(4);
   expect(combined.sessions).toBe(5);
+  expect(combined.promptsSent).toBe(8);
+  expect(perAgent.claude?.promptsSent).toBe(7);
+  expect(perAgent.codex?.promptsSent).toBe(1);
   expect(combined.hours).toBeCloseTo(1 / 60);
   expect(combined.firstPrompt?.text).toBe('x'.repeat(279));
   expect(combined.skills).toEqual([]);

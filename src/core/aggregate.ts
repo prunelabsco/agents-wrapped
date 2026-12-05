@@ -109,6 +109,7 @@ function summarize(
   const places: Rankings = new Map();
   const useCases: Rankings = new Map();
   const promptHours = Array<number>(24).fill(0);
+  let promptsSent = 0;
   let delegated = false;
   const devAgeSignals = {
     words: 0,
@@ -129,6 +130,7 @@ function summarize(
     if (event.kind === 'user_prompt' && event.text?.trim()) {
       const words = event.text.trim().split(/\s+/u).length;
       if (!event.isSubagent) {
+        promptsSent++;
         promptHours[hour] = (promptHours[hour] ?? 0) + 1;
         const category = classifyUseCase(event.text);
         if (category) countRank(useCases, category);
@@ -190,8 +192,10 @@ function summarize(
   for (const row of fallback) {
     const count = row.messageCount ?? row.promptCount ?? 0;
     if (count > 0) daily.set(row.date, (daily.get(row.date) ?? 0) + count);
+    promptsSent += row.promptCount ?? 0;
     stats.sessions += row.sessionCount ?? 0;
   }
+  stats.promptsSent = promptsSent;
 
   for (const [date, events] of daily) {
     stats.calendar[year.dayIndex(date)] = events;

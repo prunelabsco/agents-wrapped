@@ -154,6 +154,7 @@ const yearStatsSchema = z.object({
   calendar: z.array(countSchema).min(365).max(366),
   sessions: countSchema,
   hours: z.number().nonnegative(),
+  promptsSent: countSchema.optional(),
   promptWords: countSchema,
   hourHistogram: z.array(countSchema).length(24),
   weekdayHistogram: z.array(countSchema).length(7),

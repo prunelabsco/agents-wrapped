@@ -934,6 +934,7 @@ test('skips missing stats and quiz ties in the real story navigation', async ({
     sessions: 0,
     calendar: Array<number>(365).fill(0),
     hours: 0,
+    promptsSent: 0,
     promptWords: 0,
     skills: [],
     tools: [],
@@ -1003,6 +1004,7 @@ test('reveals ranked models and projects, masks project labels, and shows chat d
     activeDays: 0,
     sessions: 0,
     hours: 0,
+    promptsSent: 0,
     promptWords: 0,
     skills: [],
     tools: [],
@@ -1178,6 +1180,7 @@ test('renders skills, tool calls, prompt categories, and language references in 
     activeDays: 0,
     sessions: 0,
     hours: 0,
+    promptsSent: 0,
     promptWords: 0,
     hourHistogram: Array<number>(24).fill(0),
     models: [],
@@ -1280,6 +1283,8 @@ test('renders skills, tool calls, prompt categories, and language references in 
     'Referensi file per bahasa. TypeScript: 3. Python: 1',
   );
   await drawn('TypeScript');
+  await nextId.tap();
+  await expect(canvas).toHaveAccessibleName(/Rekap.*Skill teratas\. review: 4/);
   await expect(nextId).toBeDisabled();
   await captured.dispose();
 
@@ -1288,6 +1293,8 @@ test('renders skills, tool calls, prompt categories, and language references in 
   await expect(canvas).toHaveAccessibleName(
     'File references by language. TypeScript: 3. Python: 1',
   );
+  await next.tap();
+  await expect(canvas).toHaveAccessibleName(/Summary.*Top skills\. review: 4/);
   await expect(next).toBeDisabled();
 });
 
@@ -1316,6 +1323,7 @@ test('shows activity and token estimates in registry order in both languages', a
     sessions: 0,
     calendar: Array<number>(366).fill(0),
     hours: 0,
+    promptsSent: 0,
     promptWords: 0,
     hourHistogram: Array<number>(24).fill(0),
     models: [],
@@ -1514,6 +1522,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     hourHistogram: Array<number>(24).fill(0),
     sessions: 1234,
     hours: 2.5,
+    promptsSent: 5432,
     promptWords: 0,
     models: [10, 8, 6, 4].map((count, index) => ({
       key: `model-${index}`,
@@ -1523,7 +1532,11 @@ test('reveals the persona and downloads a localized Summary card', async ({
     projects: [
       { key: 'private', label: 'Synthetic private project', count: 4 },
     ],
-    skills: [],
+    skills: [7, 5, 3, 1].map((count, index) => ({
+      key: `skill-${index}`,
+      label: `review-${index + 1}`,
+      count,
+    })),
     tools: [],
     languages: [],
     useCases: [],
@@ -1554,7 +1567,7 @@ test('reveals the persona and downloads a localized Summary card', async ({
     return { liveText, exportedText };
   });
 
-  for (let index = 0; index < 7; index++) await stage.press('ArrowRight');
+  for (let index = 0; index < 8; index++) await stage.press('ArrowRight');
   await expect(canvas).toHaveAccessibleName(en.personaTeaseTitle);
   await expect(
     page.getByRole('button', { name: en.summaryDownload }),
@@ -1600,6 +1613,14 @@ test('reveals the persona and downloads a localized Summary card', async ({
   ] as const) {
     const name = await canvas.getAttribute('aria-label');
     expect(name).toContain(sessions);
+    expect(name).toContain(messages.summaryPrompts);
+    expect(name).toContain(
+      messages.summaryTimeWith.replace('{agent}', 'Claude Code'),
+    );
+    expect(name).toContain(messages.summaryModels);
+    expect(name).toContain(messages.summarySkills);
+    expect(name).toContain('review-3: 3');
+    expect(name).not.toContain('review-4');
     expect(name).toContain('Test Model 3: 6');
     expect(name).not.toContain('Test Model 4');
     expect(name).not.toContain('Synthetic private project');
@@ -1639,6 +1660,10 @@ test('reveals the persona and downloads a localized Summary card', async ({
         heading,
         'BDOQ',
         'Test Model 3',
+        'review-3',
+        messages === en ? '5,432' : '5.432',
+        messages.summaryModels,
+        messages.summarySkills,
         'npx @prunelabsco/agents-wrapped',
         messages.summaryPresentedBy,
       ]),
@@ -1693,6 +1718,7 @@ test('renders all observed coding interfaces and skips empty or zero counts', as
     activeDays: 0,
     sessions: 0,
     hours: 0,
+    promptsSent: 0,
     promptWords: 0,
     hourHistogram: Array<number>(24).fill(0),
     bigDay: undefined,

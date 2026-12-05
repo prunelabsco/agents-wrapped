@@ -123,6 +123,7 @@ interface YearStats {
   calendar: number[];           // 365/366 angka, jumlah event per hari
   sessions: number;
   hours: number;                // jumlah durasi sesi (gap > 30 menit = sesi baru)
+  promptsSent?: number;        // prompt utama + hitungan prompt cadangan pada hari tanpa transcript
   promptWords: number;
   hourHistogram: number[];      // 24 angka, waktu lokal user
   weekdayHistogram: number[];   // 7 angka
