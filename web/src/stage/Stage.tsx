@@ -61,6 +61,7 @@ export function Stage({
   autoPlay,
   onAutoPlayToggle,
   onAutoAdvance,
+  onQuizTimeout,
   agentFilter,
   onLanguageToggle,
   onHideProjectsToggle,
@@ -79,6 +80,7 @@ export function Stage({
   autoPlay: boolean;
   onAutoPlayToggle: () => void;
   onAutoAdvance: () => void;
+  onQuizTimeout: () => void;
   onLanguageToggle: () => void;
   onHideProjectsToggle: () => void;
   slide: SlideDef;
@@ -227,6 +229,7 @@ export function Stage({
     format,
   }));
   const advance = useEffectEvent(onAutoAdvance);
+  const revealQuiz = useEffectEvent(onQuizTimeout);
   const move = useEffectEvent(controls.move);
   const hold = useEffectEvent(controls.hold);
   const togglePause = useEffectEvent(controls.togglePause);
@@ -286,6 +289,7 @@ export function Stage({
     let storyId: string | undefined;
     let elapsed = 0;
     let revealedAt: number | undefined;
+    let quizReadingTime = 0;
     let advanced = false;
     let storyTime = 0;
     let mode: ShaderMode | undefined;
@@ -308,10 +312,8 @@ export function Stage({
         format,
       } = readFrame();
       // A new speed applies from this frame onward.
-      const delta =
-        !paused && previous !== undefined
-          ? (now - previous) * previousSpeed
-          : 0;
+      const frameTime = !paused && previous !== undefined ? now - previous : 0;
+      const delta = frameTime * previousSpeed;
       const story = slideProps.data.recap?.agents
         .map(({ agent }) => agent)
         .join('/');
@@ -337,9 +339,13 @@ export function Stage({
         elapsed = 0;
         advanced = false;
       }
-      if (active.id === 'quiz' && slideProps.selectedChoice != null)
-        revealedAt ??= now;
-      else revealedAt = undefined;
+      const isQuiz = active.id === 'quiz';
+      const quizAnswered =
+        isQuiz &&
+        (slideProps.selectedChoice != null || slideProps.quizTimedOut);
+      if (!quizAnswered || revealedAt === undefined) quizReadingTime = 0;
+      else quizReadingTime += frameTime;
+      revealedAt = quizAnswered ? (revealedAt ?? now) : undefined;
       const revealTime =
         revealedAt === undefined ? undefined : now - revealedAt;
       previous = paused ? undefined : now;
@@ -390,8 +396,11 @@ export function Stage({
         },
       );
       if (autoPlay && !paused && !advanced && elapsed >= active.duration) {
-        advanced = true;
-        advance();
+        if (isQuiz && !quizAnswered) revealQuiz();
+        else if (!isQuiz || quizReadingTime >= 3000) {
+          advanced = true;
+          advance();
+        }
       }
       frame = requestAnimationFrame(tick);
     };

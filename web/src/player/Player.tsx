@@ -44,7 +44,7 @@ export function Player({
 }) {
   const [agent, setAgent] = useState<AgentId | null>(null);
   const [index, setIndex] = useState(0);
-  const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
+  const [choice, setChoice] = useState<number | 'timeout' | null>(null);
   const [autoPlay, setAutoPlay] = useState(false);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -66,7 +66,7 @@ export function Player({
   function selectAgent(next: AgentId | null) {
     setAgent(next);
     setIndex(0);
-    setSelectedChoice(null);
+    setChoice(null);
     setPaused(false);
     setHeld(false);
   }
@@ -74,7 +74,7 @@ export function Player({
   function toggleAutoPlay() {
     if (!autoPlay && activeIndex === last) {
       setIndex(0);
-      setSelectedChoice(null);
+      setChoice(null);
     }
     if (!autoPlay) setPaused(false);
     setAutoPlay(!autoPlay);
@@ -88,7 +88,7 @@ export function Player({
   const agents = data.recap?.agents.map(({ agent }) => agent) ?? [];
 
   function move(direction: Direction) {
-    setSelectedChoice(null);
+    setChoice(null);
     setIndex((current) =>
       Math.max(0, Math.min(last, Math.min(current, last) + direction)),
     );
@@ -107,15 +107,17 @@ export function Player({
         slideProps={{
           data: view,
           locale: language,
-          selectedChoice,
+          selectedChoice: typeof choice === 'number' ? choice : null,
+          quizTimedOut: choice === 'timeout',
           t: (key) => messages[key],
         }}
         onSelectChoice={(choice) => {
-          setAutoPlay(false);
-          setSelectedChoice((current) =>
+          if (slide.id !== 'quiz') setAutoPlay(false);
+          setChoice((current) =>
             slide.id === 'quiz' ? (current ?? choice) : choice,
           );
         }}
+        onQuizTimeout={() => setChoice((current) => current ?? 'timeout')}
         autoPlay={autoPlay}
         onAutoPlayToggle={toggleAutoPlay}
         onAutoAdvance={advance}

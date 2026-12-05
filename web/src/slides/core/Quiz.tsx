@@ -45,7 +45,7 @@ function hourLabel(hour: number, locale: SlideProps['locale']) {
 }
 
 function result(props: SlideProps, peak: number) {
-  if (props.showQuizResult)
+  if (props.showQuizResult || props.quizTimedOut)
     return props
       .t('quizResult')
       .replace('{hour}', hourLabel(peak, props.locale));
@@ -79,6 +79,10 @@ export const quizSlide: SlideDef = {
       );
       return;
     }
+    const entrance = reducedMotion ? 1 : 1 - (1 - Math.min(1, time / 420)) ** 3;
+    context.save();
+    context.globalAlpha *= entrance;
+    context.translate(0, (1 - entrance) * 24);
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.font = '850 87px "Archivo Variable"';
@@ -89,7 +93,7 @@ export const quizSlide: SlideDef = {
     context.font = '600 68px "JetBrains Mono Variable"';
     quiz.options.forEach((hour, index) => {
       const top = y + index * (height + gap);
-      const revealed = props.selectedChoice != null;
+      const revealed = props.selectedChoice != null || props.quizTimedOut;
       const correct = revealed && quiz.peak === hour;
       const selected = props.selectedChoice === hour;
       context.fillStyle = correct ? palette.text : palette.colors[0];
@@ -106,6 +110,7 @@ export const quizSlide: SlideDef = {
         width - 60,
       );
     });
+    context.restore();
     const feedback = result(props, quiz.peak);
     if (!feedback) return;
     const reveal = reducedMotion
@@ -116,6 +121,8 @@ export const quizSlide: SlideDef = {
     context.globalAlpha *= eased;
     context.translate(0, (1 - eased) * 22);
     context.font = '700 55px "Archivo Variable"';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
     context.fillStyle = palette.colors[4];
     wrapText(context, feedback, width).forEach((line, index) => {
       context.fillText(line, stageWidth / 2, 1410 + index * 66, width);
@@ -144,7 +151,7 @@ export const quizSlide: SlideDef = {
             type="button"
             data-slide-choice
             aria-label={hourLabel(hour, props.locale)}
-            aria-disabled={props.selectedChoice != null}
+            aria-disabled={props.selectedChoice != null || props.quizTimedOut}
             onClick={() => props.onSelectChoice(hour)}
           />
         ))}
