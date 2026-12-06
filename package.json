@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "description": "A local yearly recap of your AI coding agents.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prunelabsco/agents-wrapped.git"
+  },
+  "homepage": "https://github.com/prunelabsco/agents-wrapped#readme",
+  "bugs": "https://github.com/prunelabsco/agents-wrapped/issues",
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "engines": {
@@ -18,8 +24,7 @@
     "dist/",
     "README.md",
     "README.id.md",
-    "LICENSE",
-    ".docs/media/"
+    "LICENSE"
   ],
   "scripts": {
     "dev": "node web/dev.mjs",
