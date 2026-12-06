@@ -6,7 +6,7 @@ Agents Wrapped turns a year of local Claude Code, Codex, and Gemini CLI activity
 
 ## Try it
 
-Use Node.js 22 or later. Once the package is published, start with a demo that uses bundled synthetic data.
+Use Node.js 22 or later. Start with a demo that uses bundled synthetic data.
 
 ```sh
 npx @prunelabsco/agents-wrapped --demo
@@ -45,6 +45,8 @@ Use **Export** to preview a portrait Story MP4, a single-slide MP4, a short GIF,
 | ![Trading Card in the local viewer](.docs/media/demo.png) | ![Time Machine cycling through synthetic monthly activity](.docs/media/demo.gif) |
 
 The app processes history on your machine. The viewer receives aggregates and a short first-prompt excerpt. A JSON export can contain the excerpt and project labels. Figures are based on available records, so deleted or missing history can leave gaps. Rankings, Dev Age, and Agent Twin are estimates or playful interpretations.
+
+Claude Code deletes CLI session transcripts older than 30 days by default, so a recap may only cover the last month. Sessions from the Claude desktop app are kept. To keep more history from now on, set `cleanupPeriodDays` in `~/.claude/settings.json`, for example to `365`. Transcripts that were already deleted cannot be recovered.
 
 ## Development
 

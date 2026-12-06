@@ -6,7 +6,7 @@ Agents Wrapped merangkum setahun aktivitas Claude Code, Codex, dan Gemini CLI di
 
 ## Coba dulu
 
-Pakai Node.js 22 atau yang lebih baru. Setelah paket terbit, jalankan demo dengan data sintetis bawaan.
+Pakai Node.js 22 atau yang lebih baru. Mulai dengan demo yang memakai data sintetis bawaan.
 
 ```sh
 npx @prunelabsco/agents-wrapped --demo
@@ -45,6 +45,8 @@ Pilih **Ekspor** untuk melihat pratinjau Story MP4, MP4 satu slide, klip GIF, at
 | ![Kartu koleksi di viewer lokal](.docs/media/demo.png) | ![Mesin waktu menampilkan aktivitas sintetis per bulan](.docs/media/demo.gif) |
 
 Riwayat diproses di komputermu. Viewer menerima agregat dan cuplikan pendek prompt pertama. Ekspor JSON bisa memuat cuplikan itu dan label project. Angka mengikuti catatan yang tersedia, jadi riwayat yang terhapus atau hilang bisa menyisakan celah. Peringkat, Umur Dev, dan Kembaran Agent adalah perkiraan atau hasil buat seru-seruan.
+
+Secara default Claude Code menghapus transcript sesi CLI yang lebih tua dari 30 hari, jadi rekapmu mungkin cuma mencakup sebulan terakhir. Sesi dari aplikasi desktop Claude tetap disimpan. Supaya riwayat berikutnya tersimpan lebih lama, atur `cleanupPeriodDays` di `~/.claude/settings.json`, misalnya ke `365`. Transcript yang sudah terhapus tidak bisa dikembalikan.
 
 ## Pengembangan
 
