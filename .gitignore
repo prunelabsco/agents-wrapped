@@ -4,3 +4,13 @@ out/
 *.wrapped.json
 playwright-report/
 test-results/
+
+# catatan kerja lokal (tidak dipublikasikan)
+.DS_Store
+export/
+CLAUDE.md
+AGENTS.md
+PROMPT-CODEX*.md
+.docs/*.md
+.docs/reference/
+web/public/reference/
