@@ -6,22 +6,28 @@ Agents Wrapped merangkum setahun aktivitas Claude Code, Codex, dan Gemini CLI di
 
 ## Coba dulu
 
-Pakai Node.js 22 atau yang lebih baru. Mulai dengan demo yang memakai data sintetis bawaan.
+Pakai Node.js 22 atau yang lebih baru. Tidak perlu install apa pun dulu. Perintah ini membuat rekap dari riwayat di komputermu sendiri.
+
+```sh
+npx @prunelabsco/agents-wrapped
+```
+
+CLI mengecek command dan folder riwayat agent yang dikenal, lalu meminta kamu memilih riwayat yang boleh dibaca sebelum membuka viewer bertoken di `127.0.0.1`. Pakai `--agent` untuk memilih dari awal, termasuk di script. OpenCode bisa terdeteksi di PATH dan belum punya adapter untuk membuat rekap. Tahun awal mengikuti kalender lokal.
+
+Mau lihat-lihat dulu? Jalankan demonya. Isinya data sintetis bawaan.
 
 ```sh
 npx @prunelabsco/agents-wrapped --demo
 npx @prunelabsco/agents-wrapped --demo --agent claude --lang id
 ```
 
-Untuk mencoba dari checkout lokal, pasang dependensi yang terkunci lalu build.
+### Atau suruh agent kamu
 
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-node dist/cli.js --demo --port 7072
+Tempel ini ke Claude Code, Codex, atau Gemini CLI.
+
+```text
+Jalankan Agents Wrapped untuk riwayat lokalku. Pastikan Node.js versi 22 ke atas, lalu jalankan `npx -y @prunelabsco/agents-wrapped --lang id --agent claude,codex,gemini`, sisakan hanya agent yang aku pakai. Perintah ini menyalakan viewer lokal, jadi jalankan di background, biarkan tetap hidup, dan kasih aku URL lengkap yang muncul. Jangan baca atau upload file riwayatku sendiri.
 ```
-
-Untuk membuat rekap sendiri, jalankan perintah tanpa `--demo`. CLI mengecek command dan folder riwayat agent yang dikenal, lalu meminta kamu memilih riwayat yang boleh dibaca sebelum membuka viewer bertoken di `127.0.0.1`. Pakai `--agent` untuk memilih dari awal, termasuk di script. OpenCode bisa terdeteksi di PATH dan belum punya adapter untuk membuat rekap. Tahun awal mengikuti kalender lokal.
 
 | Opsi                                 | Kegunaan                                                               |
 | ------------------------------------ | ---------------------------------------------------------------------- |
@@ -33,6 +39,16 @@ Untuk membuat rekap sendiri, jalankan perintah tanpa `--demo`. CLI mengecek comm
 | `--json path/to/recap.wrapped.json`  | Simpan agregat ke file baru tanpa membuka viewer.                      |
 | `--no-open`                          | Cetak URL viewer untuk dibuka sendiri.                                 |
 | `--port 7072`                        | Jalankan viewer di port lokal yang dipilih.                            |
+
+### Jalankan dari source
+
+Untuk mencoba dari checkout lokal, pasang dependensi yang terkunci lalu build.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+node dist/cli.js --demo --port 7072
+```
 
 ## Putar dan bagikan
 

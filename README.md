@@ -6,22 +6,28 @@ Agents Wrapped turns a year of local Claude Code, Codex, and Gemini CLI activity
 
 ## Try it
 
-Use Node.js 22 or later. Start with a demo that uses bundled synthetic data.
+Use Node.js 22 or later. Nothing to install first. This builds a recap from the history on your own machine.
+
+```sh
+npx @prunelabsco/agents-wrapped
+```
+
+The CLI checks for known agent commands and history folders, then asks which histories to read before opening the token-protected viewer on `127.0.0.1`. Use `--agent` to choose ahead of time, including in scripts. OpenCode can be detected in your PATH and currently has no recap adapter. The default year is the current local year.
+
+To look around first, run the demo. It uses bundled synthetic data.
 
 ```sh
 npx @prunelabsco/agents-wrapped --demo
 npx @prunelabsco/agents-wrapped --demo --agent claude --lang id
 ```
 
-To try a local checkout, install the pinned dependencies and build first.
+### Or ask your coding agent
 
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-node dist/cli.js --demo --port 7072
+Paste this into Claude Code, Codex, or Gemini CLI.
+
+```text
+Run Agents Wrapped on my local history. Check that Node.js is 22 or later, then run `npx -y @prunelabsco/agents-wrapped --agent claude,codex,gemini`, keeping only the agents I use. It starts a local viewer, so run it in the background, keep it running, and give me the full URL it prints. Don't read or upload my history files yourself.
 ```
-
-For your own recap, omit `--demo`. The CLI checks for known agent commands and history folders, then asks which histories to read before opening the token-protected viewer on `127.0.0.1`. Use `--agent` to choose ahead of time, including in scripts. OpenCode can be detected in your PATH and currently has no recap adapter. The default year is the current local year.
 
 | Option                               | What it does                                                        |
 | ------------------------------------ | ------------------------------------------------------------------- |
@@ -33,6 +39,16 @@ For your own recap, omit `--demo`. The CLI checks for known agent commands and h
 | `--json path/to/recap.wrapped.json`  | Write aggregate data to a new file and skip the viewer.             |
 | `--no-open`                          | Print the viewer URL so you can open it manually.                   |
 | `--port 7072`                        | Bind the viewer to a specific local port.                           |
+
+### Run from source
+
+To try a local checkout, install the pinned dependencies and build first.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+node dist/cli.js --demo --port 7072
+```
 
 ## Watch and share
 
